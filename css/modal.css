@@ -239,6 +239,33 @@ body:has(.log-modal[open]) {
   border-top: 1px solid var(--lm-line);
 }
 
+/* "Load more" under the results (js/media/search.js). */
+.log-results__more {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: 12px;
+  background: var(--lm-bg-alt);
+  color: var(--lm-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.log-results__more:hover {
+  border-color: var(--lm-ink);
+}
+
+.log-results__more:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.log-modal.is-manual .log-results__more {
+  display: none;
+}
+
 .log-result {
   position: relative;
   display: block;

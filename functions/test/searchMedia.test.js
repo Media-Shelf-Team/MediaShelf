@@ -110,7 +110,11 @@ describe('searchMedia', () => {
       query: '  The   MATRIX ',
     });
 
-    assert.deepStrictEqual(result, {results: FAKE_MOVIES, fromCache: false});
+    assert.deepStrictEqual(result, {
+      results: FAKE_MOVIES,
+      hasMore: false,
+      fromCache: false,
+    });
 
     // The adapter gets the cleaned-up text and the limit of 20.
     const [category, query, limit] = api.mock.calls[0].arguments;
@@ -195,5 +199,88 @@ describe('searchMedia', () => {
     await callAs(fn, 'alice', {category: 'movie', query: 'zzzz'});
     await callAs(fn, 'alice', {category: 'movie', query: 'zzzz'});
     assert.strictEqual(api.mock.callCount(), 2);
+  });
+});
+
+/**
+ * Makes a list of fake TMDB movie results.
+ * @param {number} count How many.
+ * @return {Array}
+ */
+function fakeMovies(count) {
+  const movies = [];
+  for (let i = 1; i <= count; i++) {
+    movies.push({
+      externalId: String(i),
+      title: `Movie ${i}`,
+      creator: null,
+      coverImageUrl: null,
+    });
+  }
+  return movies;
+}
+
+// "Load more": searchMedia takes an optional page (1 to 5).
+describe('searchMedia paging', () => {
+  beforeEach(clearFirestore);
+  afterEach(() => mock.restoreAll());
+
+  test('rejects a bad page', async () => {
+    const api = fakeTmdb(FAKE_MOVIES);
+    for (const page of [0, 6, 1.5, '2', null]) {
+      await assert.rejects(
+        callAs(fn, 'alice', {category: 'movie', query: 'matrix', page}),
+        hasError('invalid-argument'),
+        String(page),
+      );
+    }
+    assert.strictEqual(api.mock.callCount(), 0);
+  });
+
+  test('passes the page to the adapter, and page 1 when left out', async () => {
+    const api = fakeTmdb(FAKE_MOVIES);
+    await callAs(fn, 'alice', {category: 'movie', query: 'matrix'});
+    await callAs(fn, 'alice', {category: 'movie', query: 'matrix', page: 3});
+
+    assert.strictEqual(api.mock.calls[0].arguments[3], 1);
+    assert.strictEqual(api.mock.calls[1].arguments[3], 3);
+  });
+
+  test('hasMore is true after a full page of 20', async () => {
+    fakeTmdb(fakeMovies(20));
+    const result = await callAs(fn, 'alice', {category: 'movie', query: 'm'});
+    assert.strictEqual(result.hasMore, true);
+  });
+
+  test('hasMore is false after a short page', async () => {
+    fakeTmdb(fakeMovies(19));
+    const result = await callAs(fn, 'alice', {category: 'movie', query: 'm'});
+    assert.strictEqual(result.hasMore, false);
+  });
+
+  test('hasMore is false on the last page (5), even when full', async () => {
+    fakeTmdb(fakeMovies(20));
+    const result = await callAs(fn, 'alice', {
+      category: 'movie',
+      query: 'm',
+      page: 5,
+    });
+    assert.strictEqual(result.hasMore, false);
+  });
+
+  test('each page is cached separately, with its hasMore', async () => {
+    const api = fakeTmdb(fakeMovies(20));
+    await callAs(fn, 'alice', {category: 'movie', query: 'm', page: 1});
+    await callAs(fn, 'alice', {category: 'movie', query: 'm', page: 2});
+    assert.strictEqual(api.mock.callCount(), 2); // page 2 isn't page 1
+
+    const again = await callAs(fn, 'bob', {
+      category: 'movie',
+      query: 'm',
+      page: 2,
+    });
+    assert.strictEqual(again.fromCache, true);
+    assert.strictEqual(again.hasMore, true);
+    assert.strictEqual(api.mock.callCount(), 2); // came from the cache
   });
 });

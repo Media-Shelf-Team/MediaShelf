@@ -36,6 +36,9 @@ const MAX_NOTES_LENGTH = 500;
 const EXTERNAL_ID_PATTERN = /^[A-Za-z0-9-]{1,64}$/;
 
 const MAX_QUERY_LENGTH = 100;
+// Search pages ("Load more"): 1 to 5, so one search shows at most 100
+// results and can't use up the APIs' rate limits.
+const MAX_SEARCH_PAGE = 5;
 // Titles and creator names from the APIs are cut to this length.
 const MAX_TITLE_LENGTH = 300;
 
@@ -166,6 +169,16 @@ function isValidExternalId(value) {
   return typeof value === 'string' && EXTERNAL_ID_PATTERN.test(value);
 }
 
+/**
+ * True if value is a search page number: a whole number from 1 to
+ * MAX_SEARCH_PAGE.
+ * @param {*} value The value to check.
+ * @return {boolean}
+ */
+function isValidPage(value) {
+  return Number.isInteger(value) && value >= 1 && value <= MAX_SEARCH_PAGE;
+}
+
 // ---------------------------------------------------------------------------
 // Cleanup
 // ---------------------------------------------------------------------------
@@ -248,6 +261,7 @@ function toMediaResult(externalId, title, coverImageUrl, creator, year) {
 
 module.exports = {
   MAX_QUERY_LENGTH,
+  MAX_SEARCH_PAGE,
   MAX_NOTES_LENGTH,
   hasOnlyKeys,
   isValidUsername,
@@ -258,6 +272,7 @@ module.exports = {
   isValidLogDate,
   isValidNotes,
   isValidExternalId,
+  isValidPage,
   todayUtc,
   normalizeQuery,
   cleanCreator,

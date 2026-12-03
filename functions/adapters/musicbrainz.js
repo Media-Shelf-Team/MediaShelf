@@ -34,10 +34,12 @@ function newestRelease(releases) {
  * @param {string} category 'music'.
  * @param {string} query The search text, already cleaned up.
  * @param {number} limit How many results to ask for.
+ * @param {number} page Which page of results, from 1. MusicBrainz skips
+ *     (page - 1) * limit results.
  * @return {Promise<Array>} One entry per result: a search result, or null
  *     if MusicBrainz's data was unusable.
  */
-async function search(category, query, limit) {
+async function search(category, query, limit, page) {
   // 1. Build the URL. recording:"..." searches track titles for the exact
   //    phrase; quotes and backslashes inside it must be escaped with "\".
   const phrase = query.replace(/["\\]/g, '\\$&');
@@ -45,6 +47,7 @@ async function search(category, query, limit) {
     query: `recording:"${phrase}"`,
     fmt: 'json',
     limit: limit,
+    offset: (page - 1) * limit,
   });
   const url = `${SEARCH_URL}?${params}`;
 

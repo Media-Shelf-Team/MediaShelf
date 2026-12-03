@@ -88,24 +88,47 @@ function buildResultRow(result, category, creatorRole) {
 
 /**
  * Sets up searching for one results list.
- * @param {{resultsList: HTMLElement, status: Object}} parts
- *     resultsList  the .log-results list to fill.
- *     status       a status line from createStatusLine().
+ * @param {{resultsList: HTMLElement, status: Object,
+ *     loadMoreButton: HTMLButtonElement}} parts
+ *     resultsList     the .log-results list to fill.
+ *     status          a status line from createStatusLine().
+ *     loadMoreButton  the "Load more" button under the list.
  * @return {{schedule: function(string, string, string),
  *     runNow: function(string, string, string): Promise<void>,
  *     clear: function()}} Each search takes (category, query, creatorRole).
  */
-export function createSearch({resultsList, status}) {
+export function createSearch({resultsList, status, loadMoreButton}) {
   let timer = null;
   // Counts searches, so a slow answer to an old search is thrown away.
   let latestSearch = 0;
+  // The search on screen, so "Load more" can ask for its next page:
+  // {category, text, creatorRole, page}. null when there's none.
+  let current = null;
 
   /** Removes the results and any message, and cancels a waiting search. */
   function clear() {
     clearTimeout(timer);
     latestSearch++;
+    current = null;
     resultsList.replaceChildren();
+    loadMoreButton.hidden = true;
     status.clear();
+  }
+
+  /**
+   * Adds results to the end of the list, skipping any already shown (an
+   * API can repeat a title on the next page).
+   * @param {Array} results Search results.
+   * @param {string} category One of CATEGORIES.
+   * @param {string} creatorRole The creator label for the category.
+   */
+  function appendResults(results, category, creatorRole) {
+    const radios = resultsList.querySelectorAll('input[name="result"]');
+    const shown = new Set([...radios].map((radio) => radio.value));
+    const newResults = results.filter((r) => !shown.has(r.externalId));
+    resultsList.append(
+      ...newResults.map((r) => buildResultRow(r, category, creatorRole)),
+    );
   }
 
   /**
@@ -123,14 +146,17 @@ export function createSearch({resultsList, status}) {
     }
 
     const searchNumber = ++latestSearch;
+    current = null;
+    loadMoreButton.hidden = true;
     status.loading('Searching…');
     try {
-      const results = await searchMedia(category, text);
+      const {results, hasMore} = await searchMedia(category, text);
       if (searchNumber !== latestSearch) return;
 
-      resultsList.replaceChildren(
-        ...results.map((r) => buildResultRow(r, category, creatorRole)),
-      );
+      resultsList.replaceChildren();
+      appendResults(results, category, creatorRole);
+      current = {category, text, creatorRole, page: 1};
+      loadMoreButton.hidden = !hasMore;
       if (results.length === 0) {
         status.message(`No results found for '${text}'.`);
       } else {
@@ -143,6 +169,41 @@ export function createSearch({resultsList, status}) {
       status.error(getMediaErrorMessage(error));
     }
   }
+
+  /**
+   * Adds the next page of the search on screen to the end of the list.
+   * On an error the results already shown stay.
+   */
+  async function loadMore() {
+    if (current === null) return;
+    const searchNumber = latestSearch;
+    const {category, text, creatorRole} = current;
+    const page = current.page + 1;
+
+    loadMoreButton.disabled = true;
+    status.loading('Loading more…');
+    try {
+      const {results, hasMore} = await searchMedia(category, text, page);
+      if (searchNumber !== latestSearch) return;
+
+      appendResults(results, category, creatorRole);
+      current.page = page;
+      loadMoreButton.hidden = !hasMore;
+      if (results.length === 0) {
+        status.message('No more results.');
+      } else {
+        status.clear();
+      }
+    } catch (error) {
+      if (searchNumber !== latestSearch) return;
+      console.error('searchMedia (load more) failed', error);
+      status.error(getMediaErrorMessage(error));
+    } finally {
+      loadMoreButton.disabled = false;
+    }
+  }
+
+  loadMoreButton.addEventListener('click', loadMore);
 
   /**
    * Searches once the user stops typing for DEBOUNCE_MS.

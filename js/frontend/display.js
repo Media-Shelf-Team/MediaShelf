@@ -98,7 +98,7 @@ export function setCover(coverEl, url, alt = '') {
  *   const status = createStatusLine(document.getElementById('search-status'));
  *   status.loading('Searching…');
  *   try {
- *     const results = await searchMedia(category, text);
+ *     const {results} = await searchMedia(category, text);
  *     status.clear();
  *   } catch (error) {
  *     status.error(getMediaErrorMessage(error));

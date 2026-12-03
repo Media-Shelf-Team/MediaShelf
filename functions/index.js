@@ -18,6 +18,7 @@ const {getFirestore, FieldValue} = require('firebase-admin/firestore');
 const {
   MAX_QUERY_LENGTH,
   MAX_NOTES_LENGTH,
+  MAX_SEARCH_PAGE,
   hasOnlyKeys,
   isValidUsername,
   isValidAvatarId,
@@ -27,6 +28,7 @@ const {
   isValidLogDate,
   isValidNotes,
   isValidExternalId,
+  isValidPage,
   todayUtc,
   normalizeQuery,
 } = require('./lib/validate');
@@ -210,17 +212,21 @@ exports.createUserProfile = callable({}, async (uid, data) => {
  * otherwise calls the API (within the rate limit) and caches what it finds
  * for 30 days.
  *
- * Request data: {category, query}
+ * Request data: {category, query, page}
+ *   page is optional (default 1), 1 to MAX_SEARCH_PAGE (5). Each page is
+ *   the next 20 results, for the "Load more" button.
  * Returns: {results: [{externalId, title, creator, year, coverImageUrl}],
- *     fromCache}
- *   Up to 20 results. An empty list means "No results found".
+ *     hasMore, fromCache}
+ *   Up to 20 results. An empty list on page 1 means "No results found".
+ *   hasMore is true when the API gave a full page and page is below
+ *   MAX_SEARCH_PAGE, so another page may have more.
  *   creator is filled in for books, games and music; it is null for movies
  *   and shows, because TMDB's search doesn't include it (addMediaEntry looks
  *   it up instead).
  *
  * Errors (code):
  *   unauthenticated      not signed in
- *   invalid-argument     bad category or search text, or extra fields
+ *   invalid-argument     bad category, search text or page, or extra fields
  *   resource-exhausted   'Too many requests, try again shortly.'
  *   unavailable          the API is down or sent bad data
  */
@@ -228,7 +234,7 @@ exports.searchMedia = callable(
   {secrets: [TMDB_READ_TOKEN, IGDB_CLIENT_ID, IGDB_CLIENT_SECRET]},
   async (uid, data) => {
     // 1. Check the request.
-    if (!hasOnlyKeys(data, ['category', 'query'])) {
+    if (!hasOnlyKeys(data, ['category', 'query', 'page'])) {
       throw error('invalid-argument', 'Invalid search request.');
     }
 
@@ -245,10 +251,22 @@ exports.searchMedia = callable(
       );
     }
 
-    // 2. Use the cache if we already have this search.
-    const cached = await getCachedSearch(db, category, query);
+    const page = data.page === undefined ? 1 : data.page;
+    if (!isValidPage(page)) {
+      throw error(
+        'invalid-argument',
+        `Page must be a whole number from 1 to ${MAX_SEARCH_PAGE}.`,
+      );
+    }
+
+    // 2. Use the cache if we already have this page of this search.
+    const cached = await getCachedSearch(db, category, query, page);
     if (cached !== null) {
-      return {results: cached, fromCache: true};
+      return {
+        results: cached.results,
+        hasMore: cached.hasMore,
+        fromCache: true,
+      };
     }
 
     // 3. Use up one call from the API's rate limit.
@@ -265,24 +283,38 @@ exports.searchMedia = callable(
       category,
       query,
       SEARCH_RESULT_LIMIT,
+      page,
       secrets,
     );
     const results = found
       .filter((result) => result !== null)
       .slice(0, SEARCH_RESULT_LIMIT);
 
+    // A full page from the API (counting unusable results too) means there
+    // may be another one.
+    const hasMore =
+      found.length >= SEARCH_RESULT_LIMIT && page < MAX_SEARCH_PAGE;
+
     // 5. Save the results for next time. If saving fails, the search still
     //    worked, so log it instead of failing. Empty results aren't saved,
     //    so new titles show up as soon as the API has them.
     if (results.length > 0) {
       try {
-        await saveSearch(db, category, adapter.name, query, results);
+        await saveSearch(
+          db,
+          category,
+          adapter.name,
+          query,
+          page,
+          results,
+          hasMore,
+        );
       } catch (err) {
         logger.error('Failed to cache search results', err);
       }
     }
 
-    return {results: results, fromCache: false};
+    return {results: results, hasMore: hasMore, fromCache: false};
   },
 );
 

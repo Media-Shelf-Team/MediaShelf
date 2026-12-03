@@ -28,13 +28,18 @@ function authHeader(secrets) {
  * @param {string} query The search text, already cleaned up.
  * @param {number} limit Not used: TMDB always returns up to 20, which is
  *     also searchMedia's limit.
+ * @param {number} page Which page of results, from 1 (TMDB's own pages).
  * @param {Object} secrets {tmdbReadToken}
  * @return {Promise<Array>} One entry per TMDB result: a search result, or
  *     null if TMDB's data was unusable.
  */
-async function search(category, query, limit, secrets) {
+async function search(category, query, limit, page, secrets) {
   // 1. Build the URL, e.g. /search/movie or /search/tv.
-  const params = new URLSearchParams({query: query, include_adult: 'false'});
+  const params = new URLSearchParams({
+    query: query,
+    include_adult: 'false',
+    page: page,
+  });
   const url = `${API_URL}/search/${TMDB_TYPES[category]}?${params}`;
 
   // 2. Call TMDB with the token.
