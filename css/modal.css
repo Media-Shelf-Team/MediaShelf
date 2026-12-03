@@ -216,9 +216,10 @@ body:has(.log-modal[open]) {
 
 /* Search results, filled in by js/media/search.js */
 .log-results {
+  max-height: 360px; /* about 5 results; the rest scroll inside the box */
   margin: 6px 0 0;
   padding: 0;
-  overflow: hidden;
+  overflow-y: auto;
   border: 1px solid var(--lm-line);
   border-radius: 12px;
   background: #fff;

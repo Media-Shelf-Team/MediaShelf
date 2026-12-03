@@ -112,11 +112,11 @@ describe('searchMedia', () => {
 
     assert.deepStrictEqual(result, {results: FAKE_MOVIES, fromCache: false});
 
-    // The adapter gets the cleaned-up text and the limit of 10.
+    // The adapter gets the cleaned-up text and the limit of 20.
     const [category, query, limit] = api.mock.calls[0].arguments;
     assert.strictEqual(category, 'movie');
     assert.strictEqual(query, 'the matrix');
-    assert.strictEqual(limit, 10);
+    assert.strictEqual(limit, 20);
   });
 
   test('searches shows with TMDB', async () => {
@@ -170,9 +170,9 @@ describe('searchMedia', () => {
     assert.strictEqual(cached.creator, 'Lana Wachowski');
   });
 
-  test('drops unusable results and keeps at most 10', async () => {
+  test('drops unusable results and keeps at most 20', async () => {
     const many = [null];
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 22; i++) {
       many.push({
         externalId: String(i),
         title: `Movie ${i}`,
@@ -186,7 +186,7 @@ describe('searchMedia', () => {
       category: 'movie',
       query: 'movie',
     });
-    assert.strictEqual(result.results.length, 10);
+    assert.strictEqual(result.results.length, 20);
     assert.ok(result.results.every((r) => r !== null));
   });
 

@@ -70,8 +70,9 @@ const ADAPTERS = {
   music: musicbrainz,
 };
 
-// How many results one search returns.
-const SEARCH_RESULT_LIMIT = 10;
+// How many results one search returns. 20 is one page from TMDB, and one
+// call for the other APIs too, so it costs no extra API calls.
+const SEARCH_RESULT_LIMIT = 20;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -212,7 +213,7 @@ exports.createUserProfile = callable({}, async (uid, data) => {
  * Request data: {category, query}
  * Returns: {results: [{externalId, title, creator, year, coverImageUrl}],
  *     fromCache}
- *   Up to 10 results. An empty list means "No results found".
+ *   Up to 20 results. An empty list means "No results found".
  *   creator is filled in for books, games and music; it is null for movies
  *   and shows, because TMDB's search doesn't include it (addMediaEntry looks
  *   it up instead).
