@@ -103,7 +103,7 @@
 }
 
 .user-menu__item--danger {
-  color: var(--primary-color);
+  color: var(--danger-color);
 }
 
 .user-menu__theme {
@@ -186,8 +186,8 @@
   height: 140px;
   background: repeating-linear-gradient(
     135deg,
-    #e8333f 0 24px,
-    #ef4c58 24px 48px
+    var(--banner-stripe-a) 0 24px,
+    var(--banner-stripe-b) 24px 48px
   );
   color: #fff;
   font-size: 1.25rem;
@@ -244,14 +244,14 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--primary-color);
+  color: var(--accent-text-color);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 .profile__bio-prompt:hover {
-  color: var(--tertiary-color);
+  color: var(--accent-text-color);
   text-decoration: underline;
 }
 
@@ -553,7 +553,7 @@
 }
 
 .media-item__status[data-status='in_progress'] {
-  color: var(--primary-color);
+  color: var(--accent-text-color);
 }
 
 .media-item__status[data-status='planned'] {

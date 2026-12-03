@@ -268,7 +268,7 @@ body:has(.log-modal[open]) {
 
 .log-result input:checked + .log-result__row {
   border-left-color: var(--lm-accent);
-  background: var(--error-bg);
+  background: var(--accent-tint);
 }
 
 .log-result input:focus-visible + .log-result__row {
@@ -505,28 +505,29 @@ li:nth-child(3) > .log-result .log-result__thumb {
 
 .log-modal__btn--save {
   background: var(--lm-accent);
-  color: #fff;
+  color: var(--on-primary-color);
 }
 
 .log-modal__btn--save:hover {
   background: var(--lm-accent-dark);
 }
 
-/* Edit log: Delete (outline) and Yes, delete (solid). */
+/* Edit log: Delete (outline) and Yes, delete (solid). Always red, even
+   with another theme color. */
 .log-modal__btn--danger {
-  border-color: var(--lm-accent);
+  border-color: var(--danger-color);
   background: transparent;
-  color: var(--lm-accent);
+  color: var(--danger-color);
 }
 
 .log-modal__btn--danger:hover,
 .log-modal__btn--danger-solid {
-  background: var(--lm-accent);
+  background: var(--danger-color);
   color: #fff;
 }
 
 .log-modal__btn--danger-solid:hover {
-  background: var(--lm-accent-dark);
+  background: var(--danger-hover-color);
 }
 
 .log-modal__btn:disabled {

@@ -99,3 +99,16 @@ export const AVATAR_IDS = Object.freeze([
   'avatar3',
   'avatar4',
 ]);
+
+// Theme colors a user can pick for their My Shelf page (banner, buttons and
+// other accents). Saved as users/{uid}.accentColor; no field means red.
+// Keep in sync with firestore.rules (isValidAccentColor), js/applyAccent.js
+// and the [data-accent] colors in css/theme.css.
+export const ACCENT_COLORS = Object.freeze([
+  'red',
+  'yellow',
+  'blue',
+  'green',
+  'orange',
+]);
+export const DEFAULT_ACCENT_COLOR = 'red';
