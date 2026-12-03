@@ -13,6 +13,7 @@ import {
 import {auth} from '../firebase-config.js';
 
 import {MIN_PASSWORD_LENGTH, LOGIN_PAGE, HOME_PAGE} from '../constants.js';
+import {rememberSignedIn, forgetSignedIn} from './signedInFlag.js';
 
 // Firebase error codes. Maps Firebase auth error codes to user-friendly messages.
 const ERROR_MESSAGES = {
@@ -117,6 +118,7 @@ export async function changePassword(currentPassword, newPassword) {
 export async function deleteAccount(password) {
   await reauthenticate(password);
   await deleteUser(auth.currentUser);
+  forgetSignedIn();
 }
 
 /**
@@ -141,8 +143,9 @@ export function getPasswordErrorMessage(error) {
  * Signs the current user out without leaving the page.
  * @return {Promise<void>}
  */
-export function signOutQuietly() {
-  return signOut(auth);
+export async function signOutQuietly() {
+  await signOut(auth);
+  forgetSignedIn();
 }
 
 /**
@@ -160,6 +163,7 @@ export function login(email, password) {
  */
 export async function logout() {
   await signOut(auth);
+  forgetSignedIn();
   location.replace(LOGIN_PAGE);
 }
 
@@ -174,13 +178,19 @@ export function resetPassword(email) {
 
 /**
  * Resolves with the current user (or null) once Firebase has restored the
- * session.
+ * session. Also updates the "signed in" note the header uses on pages
+ * without Firebase (see signedInFlag.js).
  * @return {Promise<?Object>}
  */
 export function getCurrentUser() {
   return new Promise((resolve) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       unsubscribe();
+      if (user) {
+        rememberSignedIn();
+      } else {
+        forgetSignedIn();
+      }
       resolve(user);
     });
   });
