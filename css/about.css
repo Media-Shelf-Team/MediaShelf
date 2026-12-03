@@ -44,7 +44,7 @@
 
 .tags .chip {
   background: var(--primary-color);
-  color: var(--secondary-color);
+  color: var(--on-primary-color);
   border-style: none;
 }
 
@@ -105,7 +105,7 @@
   font-family: var(--font-display);
   font-size: 1.2rem;
   font-weight: 800;
-  color: var(--secondary-color);
+  color: var(--on-primary-color);
 }
 
 .team-card h3,
@@ -125,7 +125,7 @@
 .credit a {
   display: inline-block;
   margin-top: 10px;
-  color: var(--primary-color);
+  color: var(--accent-text-color);
   font-size: 0.9rem;
   font-weight: 600;
 }
