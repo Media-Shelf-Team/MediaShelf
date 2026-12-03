@@ -180,8 +180,11 @@ export function createSearch({resultsList, status, loadMoreButton}) {
     const {category, text, creatorRole} = current;
     const page = current.page + 1;
 
+    // The button itself says it's loading, instead of the status line.
+    const buttonText = loadMoreButton.textContent;
+    loadMoreButton.textContent = 'Loading…';
     loadMoreButton.disabled = true;
-    status.loading('Loading more…');
+    status.clear();
     try {
       const {results, hasMore} = await searchMedia(category, text, page);
       if (searchNumber !== latestSearch) return;
@@ -189,16 +192,13 @@ export function createSearch({resultsList, status, loadMoreButton}) {
       appendResults(results, category, creatorRole);
       current.page = page;
       loadMoreButton.hidden = !hasMore;
-      if (results.length === 0) {
-        status.message('No more results.');
-      } else {
-        status.clear();
-      }
+      if (results.length === 0) status.message('No more results.');
     } catch (error) {
       if (searchNumber !== latestSearch) return;
       console.error('searchMedia (load more) failed', error);
       status.error(getMediaErrorMessage(error));
     } finally {
+      loadMoreButton.textContent = buttonText;
       loadMoreButton.disabled = false;
     }
   }
