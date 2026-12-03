@@ -21,12 +21,19 @@
     <header class="site-header">
       <div class="site-header__inner container">
         <a class="logo" href="index.html">Media Shelf</a>
-        <div class="site-header__actions">
+        <!-- js/headerAuth.js shows one of these two groups -->
+        <div class="site-header__actions" data-signed-out>
           <a class="btn btn--outline" href="login.html">Log in</a>
           <a class="btn btn--primary" href="signup.html">Sign up</a>
         </div>
+        <div class="site-header__actions" data-signed-in hidden>
+          <a class="btn btn--primary btn--nav-font" href="main-page.html">
+            My Shelf
+          </a>
+        </div>
       </div>
     </header>
+    <script src="js/headerAuth.js"></script>
 
     <main class="landing container">
       <section class="landing-hero card" aria-labelledby="landing-title">

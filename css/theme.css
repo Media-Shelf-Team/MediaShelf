@@ -138,6 +138,15 @@ button {
   color: #fff;
 }
 
+/* Same font as the nav links (uppercase, extra bold), e.g. the My Shelf
+   button on the landing and About pages matches "My Shelf" in the nav. */
+.btn--nav-font {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
 .btn--icon {
   width: 48px;
   padding: 0;
