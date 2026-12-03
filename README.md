@@ -259,6 +259,7 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 
 - `css/theme.css` holds everything shared: colors, fonts, buttons (`btn`, `btn--primary`, `btn--outline`), the header (`site-header`, `logo`, `site-nav`), the footer (`site-footer`), cards (`card`), headings (`display-title`), chips, badges and form fields (`field-label`, `field-input`, `field-hint`). Link it first on every page.
 - Each page then links its own stylesheet for its layout only (`main-page.css` and `modal.css`/`cust-and-settings.css` for its modals, `auth.css` for log-in, sign-up and forgot password, `landing.css`, `about.css`). Don't redefine colors or fonts there; use the variables from `theme.css`, such as `var(--primary-color)`.
+- Dark mode: every page loads `<script src="js/applyTheme.js"></script>` in `<head>`, just before `theme.css`. It sets `data-theme` on `<html>` from the user's System / Light / Dark choice (saved in localStorage). Any new color must be a variable in `theme.css` with a value in both `:root` and `:root[data-theme='dark']`.
 - Every page loads the same fonts with this link in `<head>`:
 
   ```html

@@ -3,15 +3,15 @@
  */
 
 .log-modal {
-  --lm-bg: #faf6f1;
-  --lm-bg-alt: #f4ece6;
-  --lm-ink: #15282f;
-  --lm-label: #8a8479;
-  --lm-muted: #8a8479;
-  --lm-line: #e3d8cd;
-  --lm-accent: #e93d45;
-  --lm-accent-dark: #bf373e;
-  --lm-empty: #e0d3c8;
+  --lm-bg: var(--modal-bg);
+  --lm-bg-alt: var(--modal-bg-alt);
+  --lm-ink: var(--header-text-color);
+  --lm-label: var(--placeholder-color);
+  --lm-muted: var(--placeholder-color);
+  --lm-line: var(--line-color);
+  --lm-accent: var(--primary-color);
+  --lm-accent-dark: var(--tertiary-color);
+  --lm-empty: var(--empty);
 
   width: min(760px, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
@@ -87,7 +87,7 @@ body:has(.log-modal[open]) {
   padding: 0;
   border: 1px solid var(--lm-line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface-color);
   color: var(--lm-ink);
   cursor: pointer;
 }
@@ -171,7 +171,7 @@ body:has(.log-modal[open]) {
   padding: 8px 15px;
   border: 1px solid var(--lm-line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--surface-color);
   font-size: 0.9rem;
   font-weight: 600;
 }
@@ -179,7 +179,7 @@ body:has(.log-modal[open]) {
 .log-pill input:checked + span {
   border-color: var(--lm-ink);
   background: var(--lm-ink);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 .log-pill input:focus-visible + span {
@@ -195,7 +195,7 @@ body:has(.log-modal[open]) {
   padding: 12px 16px;
   border: 1px solid var(--lm-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-color);
   color: var(--lm-ink);
 }
 
@@ -221,7 +221,7 @@ body:has(.log-modal[open]) {
   overflow: hidden;
   border: 1px solid var(--lm-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-color);
   list-style: none;
 }
 
@@ -268,7 +268,7 @@ body:has(.log-modal[open]) {
 
 .log-result input:checked + .log-result__row {
   border-left-color: var(--lm-accent);
-  background: #fdeaec;
+  background: var(--error-bg);
 }
 
 .log-result input:focus-visible + .log-result__row {
@@ -327,7 +327,7 @@ li:nth-child(3) > .log-result .log-result__thumb {
   overflow: hidden;
   border: 1px solid var(--lm-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--surface-color);
 }
 
 .log-segmented label {
@@ -355,7 +355,7 @@ li:nth-child(3) > .log-result .log-result__thumb {
 
 .log-segmented input:checked + span {
   background: var(--lm-ink);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 .log-segmented input:focus-visible + span {
@@ -431,7 +431,7 @@ li:nth-child(3) > .log-result .log-result__thumb {
   margin: 0;
   border: 2px solid var(--lm-ink);
   border-radius: 6px;
-  background: #fff center / 80% no-repeat;
+  background: var(--surface-color) center / 80% no-repeat;
   appearance: none;
   cursor: pointer;
 }
@@ -500,7 +500,7 @@ li:nth-child(3) > .log-result .log-result__thumb {
 
 .log-modal__btn--cancel:hover {
   background: var(--lm-ink);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 .log-modal__btn--save {

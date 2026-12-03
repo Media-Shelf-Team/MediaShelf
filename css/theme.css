@@ -18,6 +18,19 @@
   --primary-color: #e93d45;
   --tertiary-color: #bf373e;
   --empty: #e0d3c8;
+  --modal-bg: #faf6f1;
+  --modal-bg-alt: #f4ece6;
+  --line-color: #e3d8cd;
+  --hover-color: #efe6dd;
+  --error-bg: #fdecee;
+  --success-bg: #e9f3f1;
+  --success-border: #5b8f88;
+  --success-text: #2e5f58;
+  /* Text on top of a --header-text-color background (pressed chips etc). */
+  --inverse-text: #fff;
+  --footer-bg: #15282f;
+  --badge-bg: rgba(250, 246, 241, 0.92);
+  --badge-text: #15282f;
   --pad: clamp(1rem, 2.5vw, 3rem);
   --radius-card: 24px;
   --radius-control: 12px;
@@ -27,6 +40,31 @@
   --font-display:
     'Inter Tight', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto,
     sans-serif;
+  color-scheme: light;
+}
+
+/* Dark mode: a warm dark that keeps the same feel. js/applyTheme.js sets
+   data-theme on <html> from the user's choice (System / Light / Dark). */
+:root[data-theme='dark'] {
+  --secondary-color: #101d22;
+  --surface-color: #1a2d34;
+  --header-text-color: #f2eae1;
+  --placeholder-color: #a59d91;
+  --tertiary-color: #ef5a61;
+  --empty: #2c434c;
+  --modal-bg: #15262c;
+  --modal-bg-alt: #1e333b;
+  --line-color: #2f4750;
+  --hover-color: #243b43;
+  --error-bg: #3a1f24;
+  --success-bg: #1c3532;
+  --success-text: #9fd1c8;
+  --inverse-text: #15282f;
+  --footer-bg: #0b1519;
+  --badge-bg: rgba(16, 29, 34, 0.88);
+  --badge-text: #f2eae1;
+  --shadow-card: 0 20px 60px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
 }
 
 *,
@@ -135,7 +173,7 @@ button {
 
 .btn--outline:hover {
   background: var(--header-text-color);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 .btn--icon {
@@ -227,7 +265,7 @@ html[data-auth='pending'] {
 
 /* ---------- Footer ---------- */
 .site-footer {
-  background: var(--header-text-color);
+  background: var(--footer-bg);
   color: rgba(255, 255, 255, 0.8);
   font-size: 0.9rem;
 }
@@ -302,7 +340,7 @@ html[data-auth='pending'] {
 .chip[aria-pressed='true'] {
   border-color: var(--header-text-color);
   background: var(--header-text-color);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 /* Category label on a cover (Film, Book...). Its parent needs
@@ -313,8 +351,8 @@ html[data-auth='pending'] {
   left: 10px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: rgba(250, 246, 241, 0.92);
-  color: var(--header-text-color);
+  background: var(--badge-bg);
+  color: var(--badge-text);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.06em;

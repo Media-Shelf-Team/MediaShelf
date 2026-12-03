@@ -49,7 +49,7 @@
   padding: 10px;
   border: 1px solid var(--secondary-color);
   border-radius: 16px;
-  background: #fffdfb;
+  background: var(--surface-color);
   box-shadow: 0 12px 32px rgba(21, 39, 47, 0.18);
 }
 
@@ -99,11 +99,66 @@
 }
 
 .user-menu__item:hover {
-  background: #efe6dd;
+  background: var(--hover-color);
 }
 
 .user-menu__item--danger {
   color: var(--primary-color);
+}
+
+.user-menu__theme {
+  margin: 0;
+  padding: 6px 12px 10px;
+  border: 0;
+}
+
+.user-menu__theme-label {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--placeholder-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ---------- Theme picker (avatar menu and Settings > Customization) ---------- */
+/* Three radios shown as one pill-shaped switch: System / Light / Dark. */
+.theme-picker {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--secondary-color);
+}
+
+.theme-picker__option {
+  position: relative;
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* The radio covers its label invisibly, so the whole pill is clickable and
+   keyboard arrows still move between options. */
+.theme-picker__option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-picker__option:has(input:checked) {
+  background: var(--header-text-color);
+  color: var(--inverse-text);
+}
+
+.theme-picker__option:has(input:focus-visible) {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 /* ---------- Page grid ---------- */
@@ -302,7 +357,7 @@
 
 .view-toggle button[aria-pressed='true'] {
   background: var(--header-text-color);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 .view-toggle svg {
