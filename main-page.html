@@ -13,6 +13,7 @@
       rel="stylesheet"
     />
     <script src="js/applyTheme.js"></script>
+    <script src="js/applyAccent.js"></script>
     <link rel="stylesheet" href="css/theme.css" />
     <link rel="stylesheet" href="css/main-page.css" />
     <link rel="stylesheet" href="css/modal.css" />
@@ -897,6 +898,55 @@
               ></textarea>
               <p class="settings-modal__counter" data-counter-for="sm-bio"></p>
             </div>
+
+            <!-- Theme color for the banner and buttons on My Shelf. Previews
+                 right away; saved with Save profile (users/{uid}.accentColor).
+                 Values match ACCENT_COLORS in js/constants.js. -->
+            <fieldset class="log-field">
+              <legend class="log-label">Theme color</legend>
+              <div class="settings-modal__accents">
+                <label class="settings-modal__accent">
+                  <input type="radio" name="sm-accent" value="red" />
+                  <span
+                    class="settings-modal__swatch settings-modal__swatch--red"
+                    aria-hidden="true"
+                  ></span>
+                  Red
+                </label>
+                <label class="settings-modal__accent">
+                  <input type="radio" name="sm-accent" value="yellow" />
+                  <span
+                    class="settings-modal__swatch settings-modal__swatch--yellow"
+                    aria-hidden="true"
+                  ></span>
+                  Yellow
+                </label>
+                <label class="settings-modal__accent">
+                  <input type="radio" name="sm-accent" value="blue" />
+                  <span
+                    class="settings-modal__swatch settings-modal__swatch--blue"
+                    aria-hidden="true"
+                  ></span>
+                  Blue
+                </label>
+                <label class="settings-modal__accent">
+                  <input type="radio" name="sm-accent" value="green" />
+                  <span
+                    class="settings-modal__swatch settings-modal__swatch--green"
+                    aria-hidden="true"
+                  ></span>
+                  Green
+                </label>
+                <label class="settings-modal__accent">
+                  <input type="radio" name="sm-accent" value="orange" />
+                  <span
+                    class="settings-modal__swatch settings-modal__swatch--orange"
+                    aria-hidden="true"
+                  ></span>
+                  Orange
+                </label>
+              </div>
+            </fieldset>
 
             <!-- Applies right away and is saved on this device, so it isn't
                  part of Save profile. js/frontend/themePicker.js -->

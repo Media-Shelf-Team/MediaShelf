@@ -72,6 +72,7 @@ function showBio(bio) {
 async function loadCard(uid) {
   const card = await getUserCard(uid);
   if (!card) return; // the guard already checked, so this shouldn't happen
+  window.setAccentColor(card.accentColor); // see js/applyAccent.js
   setText('.user-menu__name, .profile__name', card.displayName);
   document
     .querySelectorAll('.avatar-btn__img, .user-menu__avatar, .profile__avatar')

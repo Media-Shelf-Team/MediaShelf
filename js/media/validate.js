@@ -7,6 +7,7 @@
 // Pass values the way they'll be saved: trim the display name first, and
 // turn the rating input into a number or null with parseRating().
 import {
+  ACCENT_COLORS,
   AVATAR_IDS,
   LOG_DATE_PATTERN,
   LOG_STATUS,
@@ -91,6 +92,17 @@ export function checkDisplayName(name) {
  */
 export function checkAvatarId(avatarId) {
   return AVATAR_IDS.includes(avatarId) ? null : 'Please choose an avatar.';
+}
+
+/**
+ * Theme color: one of ACCENT_COLORS.
+ * @param {*} accentColor The chosen color.
+ * @return {?string}
+ */
+export function checkAccentColor(accentColor) {
+  return ACCENT_COLORS.includes(accentColor)
+    ? null
+    : 'Please choose a theme color.';
 }
 
 /**

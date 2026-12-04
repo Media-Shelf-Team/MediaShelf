@@ -36,12 +36,20 @@ service cloud.firestore {
       return avatarId in ['avatar1', 'avatar2', 'avatar3', 'avatar4'];
     }
 
+    // Theme color of the user's My Shelf page. Keep in sync with
+    // ACCENT_COLORS in js/constants.js.
+    function isValidAccentColor(color) {
+      return color in ['red', 'yellow', 'blue', 'green', 'orange'];
+    }
+
+    // accentColor is optional: profiles made before it existed don't have it.
     function isValidUser(data) {
       return data.keys().hasAll(['displayName', 'avatarId', 'isPublic'])
-        && data.keys().hasOnly(['displayName', 'avatarId', 'isPublic'])
+        && data.keys().hasOnly(['displayName', 'avatarId', 'isPublic', 'accentColor'])
         && isValidDisplayName(data.displayName)
         && isValidAvatarId(data.avatarId)
-        && data.isPublic is bool;
+        && data.isPublic is bool
+        && (!('accentColor' in data) || isValidAccentColor(data.accentColor));
     }
 
     // ---- Media log fields the owner can edit ----

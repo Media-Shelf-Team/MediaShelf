@@ -22,7 +22,12 @@ import {
   updateBio,
   updateUserCard,
 } from '../database/profile.js';
-import {checkAvatarId, checkBio, checkDisplayName} from '../media/validate.js';
+import {
+  checkAccentColor,
+  checkAvatarId,
+  checkBio,
+  checkDisplayName,
+} from '../media/validate.js';
 import {
   LANDING_PAGE,
   MAX_PASSWORD_LENGTH,
@@ -58,7 +63,7 @@ const deleteStatus = createStatusLine(
 );
 
 // The profile as last loaded or saved: {displayName, avatarId, isPublic,
-// bio}. null until it loads.
+// accentColor, bio}. null until it loads.
 let saved = null;
 let lastFocused = null;
 
@@ -68,12 +73,15 @@ let lastFocused = null;
 
 /**
  * The Profile tab's values, the way they'd be saved.
- * @return {{avatarId: ?string, displayName: string, bio: string}}
+ * @return {{avatarId: ?string, accentColor: ?string, displayName: string,
+ *     bio: string}}
  */
 function profileValues() {
   const avatar = profileForm.querySelector('input[name="sm-avatar"]:checked');
+  const accent = profileForm.querySelector('input[name="sm-accent"]:checked');
   return {
     avatarId: avatar ? avatar.value : null,
+    accentColor: accent ? accent.value : null,
     displayName: displayNameInput.value.trim(),
     bio: bioInput.value,
   };
@@ -97,6 +105,7 @@ function profileChanged() {
   const now = profileValues();
   return (
     now.avatarId !== saved.avatarId ||
+    now.accentColor !== saved.accentColor ||
     now.displayName !== saved.displayName ||
     now.bio !== saved.bio
   );
@@ -138,6 +147,9 @@ function updateCounters() {
 function fillForms() {
   profileForm.querySelectorAll('input[name="sm-avatar"]').forEach((radio) => {
     radio.checked = radio.value === saved.avatarId;
+  });
+  profileForm.querySelectorAll('input[name="sm-accent"]').forEach((radio) => {
+    radio.checked = radio.value === saved.accentColor;
   });
   displayNameInput.value = saved.displayName;
   bioInput.value = saved.bio;
@@ -217,8 +229,12 @@ function openModal(tabName, trigger) {
   loadProfile();
 }
 
-/** Closes the modal and returns focus to what opened it. */
+/**
+ * Closes the modal and returns focus to what opened it. A theme color that
+ * was only previewed (not saved) goes back to the saved one.
+ */
 function closeModal() {
+  if (saved) window.setAccentColor(saved.accentColor);
   discardBar.hidden = true;
   modal.close();
   if (lastFocused) lastFocused.focus();
@@ -277,6 +293,12 @@ modal.addEventListener('input', () => {
 // Profile tab
 // ---------------------------------------------------------------------------
 
+// Picking a theme color shows it right away (a preview). Save profile
+// keeps it; closing without saving puts the saved one back (closeModal).
+profileForm.addEventListener('change', (e) => {
+  if (e.target.name === 'sm-accent') window.setAccentColor(e.target.value);
+});
+
 profileForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   profileStatus.clear();
@@ -285,6 +307,7 @@ profileForm.addEventListener('submit', async (e) => {
   const now = profileValues();
   const problem =
     checkAvatarId(now.avatarId) ||
+    checkAccentColor(now.accentColor) ||
     checkDisplayName(now.displayName) ||
     checkBio(now.bio);
   if (problem) {
@@ -298,14 +321,22 @@ profileForm.addEventListener('submit', async (e) => {
   try {
     const uid = signedInUser.uid;
     const cardChanged =
-      now.avatarId !== saved.avatarId || now.displayName !== saved.displayName;
+      now.avatarId !== saved.avatarId ||
+      now.accentColor !== saved.accentColor ||
+      now.displayName !== saved.displayName;
     if (cardChanged) {
       await updateUserCard(uid, {
         displayName: now.displayName,
         avatarId: now.avatarId,
+        accentColor: now.accentColor,
         isPublic: saved.isPublic, // the Privacy tab saves its own value
       });
-      saved = {...saved, displayName: now.displayName, avatarId: now.avatarId};
+      saved = {
+        ...saved,
+        displayName: now.displayName,
+        avatarId: now.avatarId,
+        accentColor: now.accentColor,
+      };
     }
     if (now.bio !== saved.bio) {
       await updateBio(uid, now.bio);

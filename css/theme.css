@@ -17,6 +17,22 @@
   --placeholder-color: #8a8479;
   --primary-color: #e93d45;
   --tertiary-color: #bf373e;
+  /* The theme color (see "Theme colors" below). --primary-color is the
+     fill, --tertiary-color its hover. */
+  --on-primary-color: #fff; /* text on a --primary-color fill */
+  --accent-text-color: #e93d45; /* theme-colored text on the page */
+  --accent-tint: color-mix(
+    in srgb,
+    var(--primary-color) 12%,
+    var(--surface-color)
+  );
+  --banner-stripe-a: #e8333f;
+  --banner-stripe-b: #ef4c58;
+  /* Danger and errors (Log out, Delete, error messages): always red, even
+     when the theme color changes. */
+  --danger-color: #e93d45;
+  --danger-hover-color: #bf373e;
+  --danger-text-color: #bf373e;
   --empty: #e0d3c8;
   --modal-bg: #faf6f1;
   --modal-bg-alt: #f4ece6;
@@ -51,6 +67,8 @@
   --header-text-color: #f2eae1;
   --placeholder-color: #a59d91;
   --tertiary-color: #ef5a61;
+  --accent-text-color: #ef5a61;
+  --danger-text-color: #ef5a61;
   --empty: #2c434c;
   --modal-bg: #15262c;
   --modal-bg-alt: #1e333b;
@@ -65,6 +83,62 @@
   --badge-text: #f2eae1;
   --shadow-card: 0 20px 60px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
+}
+
+/* ---------- Theme colors (My Shelf) ----------
+   js/applyAccent.js sets data-accent on <html> from the user's choice
+   (users/{uid}.accentColor). Red is the default above. Each color keeps
+   its fill readable with its text (contrast 4.4 or more, red is 4.0), and
+   has its own text shade for light and dark mode. Hovers are a darker
+   shade in both modes. These come after the dark block so they win. */
+:root[data-accent='yellow'] {
+  --primary-color: #e3b04b;
+  --tertiary-color: #d9a441;
+  --on-primary-color: #15282f; /* white on yellow is unreadable */
+  --accent-text-color: #8f6a1c;
+  --banner-stripe-a: #d9a441;
+  --banner-stripe-b: #e3b04b;
+}
+
+:root[data-accent='blue'] {
+  --primary-color: #4a6cc2;
+  --tertiary-color: #3b5ba5;
+  --accent-text-color: #3b5ba5;
+  --banner-stripe-a: #4364b8;
+  --banner-stripe-b: #5277cf;
+}
+
+:root[data-accent='green'] {
+  --primary-color: #2f7d5b;
+  --tertiary-color: #2e6f50;
+  --accent-text-color: #2f7d5b;
+  --banner-stripe-a: #2b7353;
+  --banner-stripe-b: #378a65;
+}
+
+:root[data-accent='orange'] {
+  --primary-color: #c8552a;
+  --tertiary-color: #a84622;
+  --accent-text-color: #c8552a;
+  --banner-stripe-a: #c24f25;
+  --banner-stripe-b: #d6632f;
+}
+
+/* Lighter text shades so theme-colored text stays readable on dark. */
+:root[data-theme='dark'][data-accent='yellow'] {
+  --accent-text-color: #e3b04b;
+}
+
+:root[data-theme='dark'][data-accent='blue'] {
+  --accent-text-color: #7d9ae6;
+}
+
+:root[data-theme='dark'][data-accent='green'] {
+  --accent-text-color: #4fae84;
+}
+
+:root[data-theme='dark'][data-accent='orange'] {
+  --accent-text-color: #f08a4b;
 }
 
 *,
@@ -158,7 +232,7 @@ button {
 
 .btn--primary {
   background: var(--primary-color);
-  color: #fff;
+  color: var(--on-primary-color);
 }
 
 .btn--primary:hover {
@@ -245,7 +319,7 @@ button {
 
 .site-nav__link[aria-current='page'] {
   border-bottom-color: var(--primary-color);
-  color: var(--primary-color);
+  color: var(--accent-text-color);
 }
 
 /* Signed-in pages start hidden until js/auth/signedInPage.js confirms the
@@ -421,7 +495,7 @@ html[data-auth='pending'] {
 }
 
 .status-line[data-state='error'] {
-  color: var(--tertiary-color);
+  color: var(--danger-text-color);
   font-weight: 700;
 }
 

@@ -130,6 +130,75 @@
   outline-offset: 4px;
 }
 
+/* ---------- Theme color swatches (Customization tab) ---------- */
+.settings-modal__accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+
+/* A round swatch with its name under it. The radio is invisible but still
+   focusable and clickable, like the avatars. */
+.settings-modal__accent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-modal__accent input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.settings-modal__swatch {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--lm-line);
+}
+
+/* Each swatch always shows its own color, whatever the current theme. Same
+   values as --primary-color for each [data-accent] in css/theme.css. */
+.settings-modal__swatch--red {
+  background: #e93d45;
+}
+
+.settings-modal__swatch--yellow {
+  background: #e3b04b;
+}
+
+.settings-modal__swatch--blue {
+  background: #4a6cc2;
+}
+
+.settings-modal__swatch--green {
+  background: #2f7d5b;
+}
+
+.settings-modal__swatch--orange {
+  background: #c8552a;
+}
+
+.settings-modal__accent input:checked + .settings-modal__swatch {
+  border-color: var(--lm-bg);
+  box-shadow: 0 0 0 3px var(--lm-ink);
+}
+
+.settings-modal__accent input:focus-visible + .settings-modal__swatch {
+  outline: 3px solid var(--lm-ink);
+  outline-offset: 4px;
+}
+
 /* ---------- Small text ---------- */
 /* "12 / 30" under a field */
 .settings-modal__counter {
@@ -162,7 +231,7 @@
 }
 
 .settings-modal__danger .settings-modal__heading {
-  color: var(--lm-accent);
+  color: var(--danger-color);
 }
 
 .settings-modal__danger .settings-modal__hint {

@@ -167,7 +167,7 @@ Deploy with `firebase deploy --only functions`.
 
 **Valid values:**
 
-- `users/{uid}` has exactly `displayName` (2–30 characters, no leading or trailing spaces), `avatarId` (`avatar1`–`avatar4`), and `isPublic` (`true` or `false`). An update can change any of them, but the whole document must stay valid.
+- `users/{uid}` has exactly `displayName` (2–30 characters, no leading or trailing spaces), `avatarId` (`avatar1`–`avatar4`), and `isPublic` (`true` or `false`), plus an optional `accentColor` (`red`, `yellow`, `blue`, `green` or `orange`: the My Shelf theme color; missing means red). An update can change any of them, but the whole document must stay valid.
 - `profile/details` has only `bio`, up to 155 characters.
 - `mediaEntries` updates may only change these four fields, and all four must stay valid:
   - `status`: `completed` ("Completed"), `in_progress` ("In progress") or `planned` ("Planned").

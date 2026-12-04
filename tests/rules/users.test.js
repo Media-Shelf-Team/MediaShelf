@@ -637,3 +637,49 @@ test('carol can read her own account', async () => {
   const ref = doc(carolDb(testEnv), 'users/carol/private/account');
   await assertSucceeds(getDoc(ref));
 });
+
+// ===========================================================================
+// users/{uid}.accentColor: Theme color (optional)
+// ===========================================================================
+
+// alice picking each of the five theme colors
+test('alice can set each theme color on her card', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  for (const accentColor of ['red', 'yellow', 'blue', 'green', 'orange']) {
+    await assertSucceeds(updateDoc(ref, {accentColor}));
+  }
+});
+
+// alice saving her whole card with a theme color, the way Settings does
+test('alice can save her card with a theme color', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  await assertSucceeds(
+    updateDoc(ref, {
+      displayName: 'Alice',
+      avatarId: 'avatar1',
+      isPublic: true,
+      accentColor: 'green',
+    }),
+  );
+});
+
+// alice using a color that isn't one of the five
+test('alice cannot use an unknown theme color', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  for (const accentColor of ['purple', 'Red', '', '#e93d45', 5, null]) {
+    await assertFails(updateDoc(ref, {accentColor}));
+  }
+});
+
+// alice removing her theme color goes back to the default (red)
+test('alice can remove her theme color', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  await assertSucceeds(updateDoc(ref, {accentColor: 'blue'}));
+  await assertSucceeds(updateDoc(ref, {accentColor: deleteField()}));
+});
+
+// bob changing alice's theme color
+test('bob cannot change alices theme color', async () => {
+  const ref = doc(bobDb(testEnv), 'users/alice');
+  await assertFails(updateDoc(ref, {accentColor: 'blue'}));
+});
