@@ -51,8 +51,9 @@ async function search(category, query, limit, page) {
   });
   const url = `${SEARCH_URL}?${params}`;
 
-  // 2. Call MusicBrainz.
-  const body = await fetchJson('musicbrainz', url);
+  // 2. Call MusicBrainz. It often answers 503 (busy) or drops the
+  //    connection, and a second try usually works, so allow 2 retries.
+  const body = await fetchJson('musicbrainz', url, {retries: 2});
 
   // 3. Turn each track into our
   //    {externalId, title, creator, year, coverImageUrl}.

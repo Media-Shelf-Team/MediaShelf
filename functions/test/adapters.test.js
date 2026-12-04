@@ -206,6 +206,72 @@ describe('musicbrainz', () => {
   });
 });
 
+/**
+ * Replaces fetch with a fake that gives these answers, one per call, in
+ * order: an HTTP status number, 'drop' (connection dropped) or 'timeout'.
+ * A 200 answers with an empty MusicBrainz search.
+ * @param {...(number|string)} answers What each call does.
+ * @return {Object} The mock, so tests can count calls.
+ */
+function fetchAnswers(...answers) {
+  let call = 0;
+  return mock.method(global, 'fetch', async () => {
+    const answer = answers[call];
+    call++;
+    if (answer === 'drop') throw new TypeError('fetch failed');
+    if (answer === 'timeout') {
+      throw new DOMException('The operation timed out.', 'TimeoutError');
+    }
+    const body = answer === 200 ? JSON.stringify({recordings: []}) : 'error';
+    return new Response(body, {status: answer});
+  });
+}
+
+// MusicBrainz often answers 503 or drops the connection, so it retries up
+// to 2 times, 1 second apart. (These tests really wait, so they're slow.)
+describe('musicbrainz retries', () => {
+  test('retries after a 503', async () => {
+    const fetch = fetchAnswers(503, 200);
+    const results = await musicbrainz.search('music', 'star', 20, 1);
+    assert.deepStrictEqual(results, []);
+    assert.strictEqual(fetch.mock.callCount(), 2);
+  });
+
+  test('retries after a dropped connection', async () => {
+    const fetch = fetchAnswers('drop', 200);
+    const results = await musicbrainz.search('music', 'star', 20, 1);
+    assert.deepStrictEqual(results, []);
+    assert.strictEqual(fetch.mock.callCount(), 2);
+  });
+
+  test('gives up after 3 tries', async () => {
+    const fetch = fetchAnswers(503, 'drop', 503);
+    await assert.rejects(
+      musicbrainz.search('music', 'star', 20, 1),
+      (err) => err.code === 'unavailable',
+    );
+    assert.strictEqual(fetch.mock.callCount(), 3);
+  });
+
+  test('does not retry other errors', async () => {
+    const fetch = fetchAnswers(500);
+    await assert.rejects(
+      musicbrainz.search('music', 'star', 20, 1),
+      (err) => err.code === 'unavailable',
+    );
+    assert.strictEqual(fetch.mock.callCount(), 1);
+  });
+
+  test('does not retry a timeout', async () => {
+    const fetch = fetchAnswers('timeout');
+    await assert.rejects(
+      musicbrainz.search('music', 'star', 20, 1),
+      (err) => err.code === 'unavailable',
+    );
+    assert.strictEqual(fetch.mock.callCount(), 1);
+  });
+});
+
 // "Load more": page 2 asks each API for the next set of results.
 describe('paging', () => {
   test('tmdb asks for page=2', async () => {
