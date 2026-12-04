@@ -12,6 +12,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@800&display=swap"
       rel="stylesheet"
     />
+    <script src="js/applyTheme.js"></script>
     <link rel="stylesheet" href="css/theme.css" />
     <link rel="stylesheet" href="css/main-page.css" />
     <link rel="stylesheet" href="css/modal.css" />
@@ -70,6 +71,40 @@
             >
               Settings
             </button>
+            <hr class="user-menu__rule" />
+            <!-- Theme picker: js/frontend/themePicker.js -->
+            <fieldset class="user-menu__theme">
+              <legend class="user-menu__theme-label">Theme</legend>
+              <div class="theme-picker">
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="menu-theme"
+                    value="system"
+                    data-theme-choice
+                  />
+                  System
+                </label>
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="menu-theme"
+                    value="light"
+                    data-theme-choice
+                  />
+                  Light
+                </label>
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="menu-theme"
+                    value="dark"
+                    data-theme-choice
+                  />
+                  Dark
+                </label>
+              </div>
+            </fieldset>
             <hr class="user-menu__rule" />
             <!-- js/auth/signedInPage.js signs out on any .logout-button -->
             <button
@@ -862,6 +897,41 @@
               ></textarea>
               <p class="settings-modal__counter" data-counter-for="sm-bio"></p>
             </div>
+
+            <!-- Applies right away and is saved on this device, so it isn't
+                 part of Save profile. js/frontend/themePicker.js -->
+            <fieldset class="log-field">
+              <legend class="log-label">Theme</legend>
+              <div class="theme-picker">
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="sm-theme"
+                    value="system"
+                    data-theme-choice
+                  />
+                  System
+                </label>
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="sm-theme"
+                    value="light"
+                    data-theme-choice
+                  />
+                  Light
+                </label>
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="sm-theme"
+                    value="dark"
+                    data-theme-choice
+                  />
+                  Dark
+                </label>
+              </div>
+            </fieldset>
           </div>
 
           <footer class="log-modal__footer">
@@ -1055,5 +1125,6 @@
     <script type="module" src="js/frontend/shelfData.js"></script>
     <!-- shelf.js also loads editModal.js -->
     <script type="module" src="js/frontend/shelf.js"></script>
+    <script type="module" src="js/frontend/themePicker.js"></script>
   </body>
 </html>

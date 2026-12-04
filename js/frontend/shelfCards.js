@@ -69,6 +69,25 @@ function buildStars(rating) {
 }
 
 /**
+ * Adds a blurred copy of the cover art behind the cover. CSS fades it in as
+ * a glow when the card is hovered. Skipped when there's no cover image.
+ * @param {HTMLElement} cover The card's .cover element.
+ * @param {?string} url The cover image URL.
+ */
+function addCoverGlow(cover, url) {
+  if (!url) return;
+  const glow = make('img', 'cover__glow');
+  glow.alt = '';
+  glow.setAttribute('aria-hidden', 'true');
+  glow.loading = 'lazy';
+  glow.decoding = 'async';
+  glow.referrerPolicy = 'no-referrer';
+  glow.addEventListener('error', () => glow.remove(), {once: true});
+  glow.src = url;
+  cover.append(glow);
+}
+
+/**
  * One log as a card (or a row, in list view).
  * @param {Object} entry A log from listEntries(): {id, category, title,
  *     creator, coverImageUrl, status, rating, date, ...}.
@@ -81,6 +100,7 @@ export function buildCard(entry) {
   const cover = make('div', 'cover');
   cover.append(make('span', 'badge', categoryLabel(entry.category)));
   setCover(cover, entry.coverImageUrl);
+  addCoverGlow(cover, entry.coverImageUrl);
 
   // The title is a button; CSS stretches its click area over the whole
   // card. shelf.js opens the Edit log dialog when it's clicked.

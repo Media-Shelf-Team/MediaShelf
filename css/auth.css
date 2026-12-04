@@ -134,7 +134,7 @@ textarea.field-input {
   padding: 10px 14px;
   border: 1px solid var(--primary-color);
   border-radius: var(--radius-control);
-  background: #fdecee;
+  background: var(--error-bg);
   color: var(--tertiary-color);
   font-size: 0.95rem;
   font-weight: 600;
@@ -143,10 +143,10 @@ textarea.field-input {
 /* Same box as .form-error, in calm colors, for "it worked" messages. */
 .form-success {
   padding: 10px 14px;
-  border: 1px solid #5b8f88;
+  border: 1px solid var(--success-border);
   border-radius: var(--radius-control);
-  background: #e9f3f1;
-  color: #2e5f58;
+  background: var(--success-bg);
+  color: var(--success-text);
   font-size: 0.95rem;
   font-weight: 600;
 }

@@ -48,7 +48,7 @@
 
 .settings-modal__tab[aria-selected='true'] {
   background: var(--lm-ink);
-  color: #fff;
+  color: var(--inverse-text);
 }
 
 .settings-modal__tab:focus-visible {
@@ -80,7 +80,7 @@
   gap: 12px;
   padding: 14px 30px;
   border-bottom: 1px solid var(--lm-line);
-  background: #fdecee;
+  background: var(--error-bg);
   font-weight: 700;
 }
 
