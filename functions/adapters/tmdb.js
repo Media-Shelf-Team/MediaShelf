@@ -26,8 +26,8 @@ function authHeader(secrets) {
  * lookupCreator when the title is added.
  * @param {string} category 'movie' or 'show'.
  * @param {string} query The search text, already cleaned up.
- * @param {number} limit Not used: TMDB always returns up to 20, and
- *     searchMedia keeps the first 10.
+ * @param {number} limit Not used: TMDB always returns up to 20, which is
+ *     also searchMedia's limit.
  * @param {Object} secrets {tmdbReadToken}
  * @return {Promise<Array>} One entry per TMDB result: a search result, or
  *     null if TMDB's data was unusable.

@@ -12,6 +12,11 @@ const crypto = require('crypto');
 const {Timestamp} = require('firebase-admin/firestore');
 
 const CACHE_DAYS = 30;
+
+// Part of every searchCache ID. Change it when the shape or size of saved
+// results changes (v2: 20 results instead of 10), so old entries are
+// ignored and simply expire.
+const SEARCH_CACHE_VERSION = 'v2';
 const CACHE_TTL_MS = CACHE_DAYS * 24 * 60 * 60 * 1000;
 
 /**
@@ -24,7 +29,7 @@ const CACHE_TTL_MS = CACHE_DAYS * 24 * 60 * 60 * 1000;
  * @return {DocumentReference}
  */
 function searchCacheRef(db, category, query) {
-  const key = `${category}\n${query}`;
+  const key = `${SEARCH_CACHE_VERSION}\n${category}\n${query}`;
   const docId = crypto.createHash('sha256').update(key).digest('hex');
   return db.doc(`searchCache/${docId}`);
 }
