@@ -14,22 +14,23 @@ const {Timestamp} = require('firebase-admin/firestore');
 const CACHE_DAYS = 30;
 
 // Part of every searchCache ID. Change it when the shape or size of saved
-// results changes (v2: 20 results instead of 10), so old entries are
-// ignored and simply expire.
-const SEARCH_CACHE_VERSION = 'v2';
+// results changes, so old entries are ignored and simply expire.
+// v2: 20 results instead of 10. v3: one entry per page, with hasMore.
+const SEARCH_CACHE_VERSION = 'v3';
 const CACHE_TTL_MS = CACHE_DAYS * 24 * 60 * 60 * 1000;
 
 /**
- * The searchCache document for a category + search text. The ID is a hash,
+ * The searchCache document for one page of a search. The ID is a hash,
  * because search text can contain characters (like "/") that aren't allowed
  * in document IDs.
  * @param {Firestore} db Admin Firestore.
  * @param {string} category A media category.
  * @param {string} query The cleaned-up search text.
+ * @param {number} page The page number, from 1.
  * @return {DocumentReference}
  */
-function searchCacheRef(db, category, query) {
-  const key = `${SEARCH_CACHE_VERSION}\n${category}\n${query}`;
+function searchCacheRef(db, category, query, page) {
+  const key = `${SEARCH_CACHE_VERSION}\n${category}\n${query}\n${page}`;
   const docId = crypto.createHash('sha256').update(key).digest('hex');
   return db.doc(`searchCache/${docId}`);
 }
@@ -56,22 +57,23 @@ function isFresh(data) {
 }
 
 /**
- * Returns the cached results for a search, or null if there are none or
- * they have expired.
+ * Returns one cached page of a search, or null if there is none or it has
+ * expired.
  * @param {Firestore} db Admin Firestore.
  * @param {string} category A media category.
  * @param {string} query The cleaned-up search text.
- * @return {Promise<?Array>}
+ * @param {number} page The page number, from 1.
+ * @return {Promise<?{results: Array, hasMore: boolean}>}
  */
-async function getCachedSearch(db, category, query) {
-  const doc = await searchCacheRef(db, category, query).get();
+async function getCachedSearch(db, category, query, page) {
+  const doc = await searchCacheRef(db, category, query, page).get();
   const data = doc.data();
   if (!isFresh(data)) return null;
-  return data.results;
+  return {results: data.results, hasMore: data.hasMore};
 }
 
 /**
- * Saves a search's results to searchCache, and each title to apiCache.
+ * Saves one page of a search to searchCache, and each title to apiCache.
  *
  * The creator is only saved when the search gave one (books, games and
  * music). TMDB searches don't include the director or show creator, so for
@@ -82,19 +84,23 @@ async function getCachedSearch(db, category, query) {
  * @param {string} category A media category.
  * @param {string} source The API's name, e.g. 'tmdb'.
  * @param {string} query The cleaned-up search text.
+ * @param {number} page The page number, from 1.
  * @param {Array} results [{externalId, title, creator, year, coverImageUrl}]
+ * @param {boolean} hasMore Whether there's another page after this one.
  * @return {Promise<void>}
  */
-async function saveSearch(db, category, source, query, results) {
+async function saveSearch(db, category, source, query, page, results, hasMore) {
   const expiresAt = Timestamp.fromMillis(Date.now() + CACHE_TTL_MS);
 
   // A batch saves everything together: all of it or none of it.
   const batch = db.batch();
 
-  batch.set(searchCacheRef(db, category, query), {
+  batch.set(searchCacheRef(db, category, query, page), {
     category: category,
     query: query,
+    page: page,
     results: results,
+    hasMore: hasMore,
     expiresAt: expiresAt,
   });
 

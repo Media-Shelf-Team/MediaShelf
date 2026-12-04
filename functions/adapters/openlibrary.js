@@ -12,15 +12,18 @@ const COVER_URL = 'https://covers.openlibrary.org/b/id';
  * @param {string} category 'book'.
  * @param {string} query The search text, already cleaned up.
  * @param {number} limit How many results to ask for.
+ * @param {number} page Which page of results, from 1 (each page is limit
+ *     results long).
  * @return {Promise<Array>} One entry per result: a search result, or null
  *     if Open Library's data was unusable.
  */
-async function search(category, query, limit) {
+async function search(category, query, limit, page) {
   // 1. Build the URL. "fields" asks for only the five fields we use.
   const params = new URLSearchParams({
     title: query,
     fields: 'key,title,cover_i,author_name,first_publish_year',
     limit: limit,
+    page: page,
   });
   const url = `${SEARCH_URL}?${params}`;
 

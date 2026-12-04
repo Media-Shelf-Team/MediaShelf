@@ -55,7 +55,7 @@ describe('tmdb', () => {
         },
       ],
     });
-    const results = await tmdb.search('show', 'breaking bad', 10, SECRETS);
+    const results = await tmdb.search('show', 'breaking bad', 10, 1, SECRETS);
 
     assert.ok(fetch.mock.calls[0].arguments[0].includes('/search/tv?'));
     assert.deepStrictEqual(results, [
@@ -76,7 +76,7 @@ describe('tmdb', () => {
         {id: 1, title: 'No Date Yet', release_date: ''},
       ],
     });
-    const results = await tmdb.search('movie', 'matrix', 10, SECRETS);
+    const results = await tmdb.search('movie', 'matrix', 10, 1, SECRETS);
 
     assert.strictEqual(results[0].year, 1999);
     assert.strictEqual(results[1].year, null);
@@ -133,7 +133,7 @@ describe('openlibrary', () => {
         {key: '/works/OL2W', title: 'No Author'},
       ],
     });
-    const results = await openlibrary.search('book', 'good omens', 10);
+    const results = await openlibrary.search('book', 'good omens', 10, 1);
 
     // author_name and first_publish_year are among the fields we ask for.
     const url = new URL(fetch.mock.calls[0].arguments[0]);
@@ -166,7 +166,7 @@ describe('igdb', () => {
         {id: 1, name: 'No Companies'},
       ],
     );
-    const results = await igdb.search('game', 'witcher', 10, SECRETS);
+    const results = await igdb.search('game', 'witcher', 10, 1, SECRETS);
 
     // The IGDB request asks for the company fields.
     const body = fetch.mock.calls[1].arguments[1].body;
@@ -197,11 +197,50 @@ describe('musicbrainz', () => {
         {id: 'a1a9c0e9-d987-4042-ae91-78d6a3267d69', title: 'No Artist'},
       ],
     });
-    const results = await musicbrainz.search('music', 'under pressure', 10);
+    const results = await musicbrainz.search('music', 'under pressure', 10, 1);
 
     assert.strictEqual(results[0].creator, 'Queen');
     assert.strictEqual(results[1].creator, null);
     assert.strictEqual(results[0].year, 1981);
     assert.strictEqual(results[1].year, null);
+  });
+});
+
+// "Load more": page 2 asks each API for the next set of results.
+describe('paging', () => {
+  test('tmdb asks for page=2', async () => {
+    const fetch = fakeFetch({results: []});
+    await tmdb.search('movie', 'star', 20, 2, SECRETS);
+    const url = new URL(fetch.mock.calls[0].arguments[0]);
+    assert.strictEqual(url.searchParams.get('page'), '2');
+  });
+
+  test('openlibrary asks for page=2', async () => {
+    const fetch = fakeFetch({docs: []});
+    await openlibrary.search('book', 'star', 20, 2);
+    const url = new URL(fetch.mock.calls[0].arguments[0]);
+    assert.strictEqual(url.searchParams.get('page'), '2');
+    assert.strictEqual(url.searchParams.get('limit'), '20');
+  });
+
+  test('igdb skips the first page with offset 20', async () => {
+    // The Twitch login may already be saved from an earlier test, so answer
+    // by URL instead of by call order.
+    const fetch = mock.method(global, 'fetch', async (url) => {
+      const isLogin = String(url).includes('twitch');
+      const body = isLogin ? {access_token: 'token', expires_in: 3600} : [];
+      return new Response(JSON.stringify(body), {status: 200});
+    });
+    await igdb.search('game', 'star', 20, 2, SECRETS);
+    // The search is the last call.
+    const body = fetch.mock.calls.at(-1).arguments[1].body;
+    assert.ok(body.includes('limit 20; offset 20;'));
+  });
+
+  test('musicbrainz skips the first page with offset=20', async () => {
+    const fetch = fakeFetch({recordings: []});
+    await musicbrainz.search('music', 'star', 20, 2);
+    const url = new URL(fetch.mock.calls[0].arguments[0]);
+    assert.strictEqual(url.searchParams.get('offset'), '20');
   });
 });

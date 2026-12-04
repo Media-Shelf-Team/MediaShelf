@@ -33,6 +33,7 @@ const saveStatus = createStatusLine(document.getElementById('log-save-status'));
 const search = createSearch({
   resultsList: modal.querySelector('.log-results'),
   status: createStatusLine(document.getElementById('log-search-status')),
+  loadMoreButton: modal.querySelector('.log-results__more'),
 });
 
 // ---------------------------------------------------------------------------

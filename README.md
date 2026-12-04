@@ -133,12 +133,12 @@ To scan locally with [gitleaks](https://github.com/gitleaks/gitleaks#installing)
 
 The browser can't be trusted with API keys or with creating profiles and media entries, so that work runs in `functions/`. Every callable function requires App Check and a signed-in user. Each function's request, response, and errors are described in the comment above it in [`functions/index.js`](functions/index.js).
 
-| Function            | Called by                       | What it does                                                                                                                        |
-| ------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `createUserProfile` | Sign-up, after the Auth account | Reserves the username and creates the profile documents.                                                                            |
-| `searchMedia`       | Log Media, while typing         | Searches one category. Each result has a title, creator, year and cover. Uses the 30-day cache, else calls the API (45 per minute). |
-| `addMediaEntry`     | Log Media, "Save to shelf"      | Adds a title using the cached title and cover. Rejects duplicates.                                                                  |
-| `onUserDeleted`     | Firebase, after Delete account  | Deletes the user's data and frees their username when the account is deleted.                                                       |
+| Function            | Called by                       | What it does                                                                                                                                                                                                      |
+| ------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createUserProfile` | Sign-up, after the Auth account | Reserves the username and creates the profile documents.                                                                                                                                                          |
+| `searchMedia`       | Log Media, while typing         | Searches one category, 20 results per page (optional `page` 1–5 for "Load more"; returns `hasMore`). Each result has a title, creator, year and cover. Uses the 30-day cache, else calls the API (45 per minute). |
+| `addMediaEntry`     | Log Media, "Save to shelf"      | Adds a title using the cached title and cover. Rejects duplicates.                                                                                                                                                |
+| `onUserDeleted`     | Firebase, after Delete account  | Deletes the user's data and frees their username when the account is deleted.                                                                                                                                     |
 
 **API keys** are Firebase secrets, never in the code:
 

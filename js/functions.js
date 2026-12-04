@@ -26,17 +26,20 @@ export async function createUserProfile(username, avatarId) {
 }
 
 /**
- * Searches one category by title (up to 10 results).
+ * Searches one category by title, one page (up to 20 results) at a time.
  * @param {string} category One of CATEGORIES.
  * @param {string} query The search text, 1-100 characters.
- * @return {Promise<Array<{externalId: string, title: string,
- *     creator: ?string, year: ?number, coverImageUrl: ?string}>>}
- *     An empty list means nothing was found. creator is null for movies
- *     and shows until the title is added.
+ * @param {number=} page Which page, 1 to 5 ("Load more" asks for the next).
+ * @return {Promise<{results: Array<{externalId: string, title: string,
+ *     creator: ?string, year: ?number, coverImageUrl: ?string}>,
+ *     hasMore: boolean}>}
+ *     An empty list on page 1 means nothing was found. creator is null for
+ *     movies and shows until the title is added. hasMore says whether
+ *     another page may have more.
  */
-export async function searchMedia(category, query) {
-  const result = await searchMediaCallable({category, query});
-  return result.data.results;
+export async function searchMedia(category, query, page = 1) {
+  const result = await searchMediaCallable({category, query, page});
+  return {results: result.data.results, hasMore: result.data.hasMore};
 }
 
 /**

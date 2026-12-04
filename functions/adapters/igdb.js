@@ -48,11 +48,13 @@ async function getAccessToken(secrets) {
  * @param {string} category 'game'.
  * @param {string} query The search text, already cleaned up.
  * @param {number} limit How many results to ask for.
+ * @param {number} page Which page of results, from 1. IGDB skips
+ *     (page - 1) * limit results.
  * @param {Object} secrets {igdbClientId, igdbClientSecret}
  * @return {Promise<Array>} One entry per result: a search result, or null
  *     if IGDB's data was unusable.
  */
-async function search(category, query, limit, secrets) {
+async function search(category, query, limit, page, secrets) {
   const token = await getAccessToken(secrets);
 
   // 1. Build the request. IGDB takes a small query language in the body.
@@ -66,7 +68,10 @@ async function search(category, query, limit, secrets) {
     'involved_companies.company.name',
     'involved_companies.developer',
   ].join(',');
-  const requestBody = `search "${safeQuery}"; fields ${fields}; limit ${limit};`;
+  const offset = (page - 1) * limit;
+  const requestBody =
+    `search "${safeQuery}"; fields ${fields}; ` +
+    `limit ${limit}; offset ${offset};`;
 
   // 2. Call IGDB with the client ID and token.
   let games;
