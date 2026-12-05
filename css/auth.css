@@ -121,6 +121,11 @@ textarea.field-input {
   gap: 12px;
 }
 
+/* A button that sits on the left of the row, apart from the others. */
+.auth-form__action--start {
+  margin-right: auto;
+}
+
 .auth-link {
   color: var(--primary-color);
   font-weight: 600;

@@ -103,7 +103,9 @@ function error(code, message, reason) {
 
 /**
  * Creates a function the browser can call. It only runs for requests from
- * the real Media Shelf site (App Check) by a signed-in user. The handler
+ * the real Media Shelf site (App Check) by a signed-in user whose email is
+ * verified (so nobody can make a profile or log anything with an email
+ * they don't own). The handler
  * gets the user's uid from their login token, never from the request data,
  * so nobody can act as another user.
  * @param {Object} options Extra options, e.g. {secrets: [...]}.
@@ -114,6 +116,13 @@ function callable(options, handler) {
   return onCall({enforceAppCheck: true, ...options}, (request) => {
     if (!request.auth) {
       throw error('unauthenticated', 'You must be signed in.');
+    }
+    if (request.auth.token.email_verified !== true) {
+      throw error(
+        'permission-denied',
+        'Please verify your email first.',
+        'email-not-verified',
+      );
     }
     return handler(request.auth.uid, request.data);
   });

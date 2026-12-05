@@ -9,6 +9,8 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   updatePassword,
+  sendEmailVerification,
+  reload,
 } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
 import {auth} from '../firebase-config.js';
 
@@ -83,6 +85,30 @@ export function getProfileErrorMessage(error) {
  */
 export function deleteCurrentUser() {
   return deleteUser(auth.currentUser);
+}
+
+/**
+ * Emails the signed-in user a link that verifies their email address.
+ * @return {Promise<void>} Rejects with auth/too-many-requests if too many
+ *     were sent recently.
+ */
+export function sendVerificationEmail() {
+  return sendEmailVerification(auth.currentUser);
+}
+
+/**
+ * Asks Firebase whether the signed-in user has clicked the link yet. If
+ * they have, also gets a fresh login token: the rules and Cloud Functions
+ * read "verified" from the token, and the old one still says "not
+ * verified".
+ * @return {Promise<boolean>} Whether the email is verified.
+ */
+export async function checkEmailVerified() {
+  const user = auth.currentUser;
+  await reload(user);
+  if (!user.emailVerified) return false;
+  await user.getIdToken(true);
+  return true;
 }
 
 /**

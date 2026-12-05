@@ -1,9 +1,11 @@
 // Guard for signed-in pages (My Shelf). It:
 // 1. Sends signed-out visitors to the log-in page.
-// 2. Sends users with no profile (users/{uid} missing) to the finish-signup
-//    page. This happens if sign-up couldn't clean up after a failed
-//    createUserProfile; without a profile, nothing else on the page works.
-// 3. Shows the page and wires up the Log Out buttons.
+// 2. Sends users who haven't verified their email to the verify-email
+//    page. Until then the rules refuse every read, so nothing would load.
+// 3. Sends users with no profile (users/{uid} missing) to the finish-signup
+//    page, which creates it; without a profile, nothing else on the page
+//    works.
+// 4. Shows the page and wires up the Log Out buttons.
 //
 // Page scripts that need the user wait for `signedInUserReady` before they
 // start, then can read `signedInUser` (for example in click handlers).
@@ -15,7 +17,7 @@
 
 import {logout, requireSignedInUser} from './auth.js';
 import {getUserCard} from '../database/profile.js';
-import {FINISH_SIGNUP_PAGE} from '../constants.js';
+import {FINISH_SIGNUP_PAGE, VERIFY_EMAIL_PAGE} from '../constants.js';
 
 /**
  * Whether the user has a profile. If the check itself fails (e.g. the
@@ -41,12 +43,17 @@ async function hasProfile(uid) {
 export let signedInUser = null;
 
 /**
- * Runs the checks: signed in, then has a profile.
+ * Runs the checks: signed in, email verified, then has a profile.
  * @return {Promise<?Object>} The user once the page is shown, or null.
  */
 async function checkUser() {
   const user = await requireSignedInUser();
   if (!user) return null;
+
+  if (!user.emailVerified) {
+    location.replace(VERIFY_EMAIL_PAGE);
+    return null;
+  }
 
   if (!(await hasProfile(user.uid))) {
     location.replace(FINISH_SIGNUP_PAGE);

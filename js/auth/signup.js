@@ -2,28 +2,25 @@
 //
 // 1. Checks the form (username, avatar, passwords).
 // 2. Creates the Firebase Auth account.
-// 3. Calls the createUserProfile Cloud Function with the username and the
-//    picked avatar. It reserves the username and creates the profile.
-// 4. If the profile can't be created (for example, the username is taken),
-//    deletes the new Auth account so the user can fix the form and try
-//    again with the same email.
+// 3. Remembers the username and avatar in the browser (pendingProfile.js)
+//    and goes to the verify-email page, which sends the verification email.
+//
+// The profile (and the username) is only created after the email is
+// verified: finishSignup.js does that with what was remembered here.
 import {
   getAuthErrorMessage,
-  getProfileErrorMessage,
   redirectIfSignedIn,
   signup,
-  deleteCurrentUser,
-  signOutQuietly,
   showError,
 } from './auth.js';
-import {createUserProfile, getFunctionErrorReason} from '../functions.js';
+import {savePendingProfile} from './pendingProfile.js';
 import {checkAvatarId, checkUsername} from '../media/validate.js';
 
 import {
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_LENGTH,
   MAX_EMAIL_LENGTH,
-  HOME_PAGE,
+  VERIFY_EMAIL_PAGE,
 } from '../constants.js';
 
 redirectIfSignedIn();
@@ -39,7 +36,7 @@ const submitLabel = submitButton.textContent;
  */
 function setBusy(busy) {
   submitButton.disabled = busy;
-  submitButton.textContent = busy ? 'Creating your shelf...' : submitLabel;
+  submitButton.textContent = busy ? 'Creating your account...' : submitLabel;
   signUpForm.setAttribute('aria-busy', String(busy));
 }
 
@@ -69,24 +66,6 @@ function checkForm({username, avatarId, email, password, confirmPassword}) {
   return null;
 }
 
-/**
- * Undoes a sign-up whose profile couldn't be created: deletes the new Auth
- * account so the email is free again. If that fails too, signs out so the
- * user isn't left signed in without a profile.
- */
-async function undoSignup() {
-  try {
-    await deleteCurrentUser();
-  } catch (deleteError) {
-    console.error('Could not delete the new account', deleteError);
-    try {
-      await signOutQuietly();
-    } catch (signOutError) {
-      console.error('Could not sign out', signOutError);
-    }
-  }
-}
-
 signUpForm.addEventListener('submit', async (event) => {
   // Prevent the default form submission behavior
   event.preventDefault();
@@ -114,28 +93,16 @@ signUpForm.addEventListener('submit', async (event) => {
   setBusy(true);
 
   // 1. Create the Firebase Auth account.
+  let credential;
   try {
-    await signup(values.email, values.password);
+    credential = await signup(values.email, values.password);
   } catch (error) {
     showError(errorElement, getAuthErrorMessage(error));
     setBusy(false);
     return;
   }
 
-  // 2. Create the profile. 'profile-exists' means this account already has
-  //    one (e.g. a retried request that went through), so that's a success.
-  try {
-    await createUserProfile(values.username, values.avatarId);
-  } catch (error) {
-    if (getFunctionErrorReason(error) !== 'profile-exists') {
-      console.error('createUserProfile failed', error);
-      await undoSignup();
-      showError(errorElement, getProfileErrorMessage(error));
-      setBusy(false);
-      return;
-    }
-  }
-
-  // 3. Done: go to the user's shelf.
-  location.replace(HOME_PAGE);
+  // 2. Remember the picks for after the email is verified, then go verify.
+  savePendingProfile(credential.user.uid, values.username, values.avatarId);
+  location.replace(VERIFY_EMAIL_PAGE);
 });
