@@ -201,6 +201,9 @@ function render() {
   // aren't repeated on every month.
   const firstOptions = {
     card,
+    // The picked option's text, e.g. '4+ stars'; '' for "Rating: Any".
+    rating:
+      ratingSelect.value === '0' ? '' : ratingSelect.selectedOptions[0].text,
     status: statusSelect.value,
     favorites: favoritesOnly(),
   };

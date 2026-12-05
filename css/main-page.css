@@ -403,10 +403,13 @@
   text-transform: none;
 }
 
-/* The filters in use ("Completed", "Favorites"), at the right end of the
-   first heading. Status colored like the status on the cards. */
+/* The filters in use ("4+ stars", "Completed", "Favorites"), at the
+   right end of the first heading. Status colored like the status on the
+   cards. */
 .month__filters {
   display: flex;
+  flex-wrap: wrap; /* several pills on a narrow screen: wrap, not overflow */
+  justify-content: flex-end;
   gap: 6px;
   margin-left: auto;
 }
