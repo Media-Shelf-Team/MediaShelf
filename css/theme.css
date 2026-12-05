@@ -276,7 +276,27 @@ button {
 
 /* ---------- Header ---------- */
 .site-header {
+  /* Stays at the top while the page scrolls; the page slides under it. */
+  position: sticky;
+  top: 0;
+  z-index: 50;
   border-bottom: 1px solid var(--secondary-color);
+  background: var(--secondary-color);
+}
+
+/* A soft fade below the header, so content fades out as it scrolls under
+   instead of being cut off at a hard line. It's outside the header's box
+   and ignores the mouse, so nothing moves and nothing under it is
+   blocked. */
+.site-header::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(var(--secondary-color), transparent);
+  pointer-events: none;
 }
 
 .site-header__inner {
@@ -501,6 +521,41 @@ html[data-auth='pending'] {
 
 .status-line[data-state='success'] {
   color: var(--header-text-color);
+}
+
+/* Loading messages ("Loading…", "Saving…", "Searching…") float as a pill
+   in the middle of the screen instead of taking up a line, so nothing on
+   the page moves when they come and go. They also float above open
+   dialogs. Errors and success messages stay in place next to what they're
+   about.
+   The pill only fades in after 500ms: anything quicker is done before it
+   shows, so fast loads don't flash it.
+   Exception: "Searching…" in Log Media stays as plain text under the
+   search box, where the results appear. */
+.status-line[data-state='loading']:not(#log-search-status) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1000;
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--header-text-color);
+  color: var(--secondary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  /* "both" keeps it invisible during the 500ms wait. */
+  animation: status-pill-in 150ms ease-out 500ms both;
+}
+
+@keyframes status-pill-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Mobile header ---------- */

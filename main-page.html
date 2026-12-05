@@ -184,10 +184,9 @@
       </section>
 
       <!-- SIDEBAR: right of the shelf; above it on small screens.
-           Filled in by js/frontend/friendsSidebar.js. Each card is its own
-           section, so more cards (Favorites, Shelf breakdown) can be added
-           between Friend requests and Friends. -->
-      <aside class="sidebar" aria-label="Friends">
+           Friend requests and Friends: js/frontend/friendsSidebar.js.
+           Favorites and Shelf breakdown: js/frontend/shelfSidebar.js. -->
+      <aside class="sidebar" aria-label="Friends and shelf summary">
         <section
           class="side-card"
           id="requests-card"
@@ -202,7 +201,26 @@
           <p class="status-line" id="requests-status" role="status" hidden></p>
         </section>
 
-        <section class="side-card" aria-labelledby="friends-title">
+        <section class="side-card" aria-labelledby="favorites-title">
+          <h2 class="side-card__title" id="favorites-title">Favorites</h2>
+          <ul class="favorite-grid" id="favorites-list" hidden></ul>
+          <p class="side-card__empty" id="favorites-empty" hidden>
+            Tap the heart on a log to add it here.
+          </p>
+          <p class="status-line" id="favorites-status" role="status" hidden></p>
+        </section>
+
+        <section class="side-card" aria-labelledby="breakdown-title">
+          <h2 class="side-card__title" id="breakdown-title">Shelf breakdown</h2>
+          <ul class="breakdown" id="breakdown-list"></ul>
+          <p class="status-line" id="breakdown-status" role="status" hidden></p>
+        </section>
+
+        <section
+          class="side-card"
+          id="friends-card"
+          aria-labelledby="friends-title"
+        >
           <h2 class="side-card__title" id="friends-title">
             Friends
             <span class="side-card__count" id="friends-count"></span>
@@ -301,6 +319,17 @@
             <option value="5">5 stars</option>
             <option value="4">4+ stars</option>
             <option value="3">3+ stars</option>
+          </select>
+          <!-- Values match LOG_STATUS in js/constants.js ('' = any). -->
+          <select
+            id="shelf-status-filter"
+            class="control control--select"
+            aria-label="Filter by status"
+          >
+            <option value="">Status: Any</option>
+            <option value="completed">Completed</option>
+            <option value="in_progress">In progress</option>
+            <option value="planned">Planned</option>
           </select>
 
           <div class="view-toggle">
@@ -571,7 +600,7 @@
 
     <!-- LOG DETAILS MODAL: opened by clicking a card on the shelf
          (js/frontend/editModal.js). Uses the Log Media modal's styles.
-         It opens in view mode (fields disabled); Edit turns them on. -->
+         It opens in view mode (plain-text details); Edit shows the form. -->
     <dialog
       class="log-modal edit-modal"
       id="edit-modal"
@@ -583,6 +612,21 @@
             <h2 class="log-modal__title" id="edit-modal-title"></h2>
             <p class="edit-modal__subtitle"></p>
           </div>
+          <!-- Favorite toggle: saves right away (editModal.js). Hidden on
+               someone else's shelf. aria-pressed is true for a favorite. -->
+          <button
+            type="button"
+            class="edit-modal__favorite"
+            aria-label="Favorite"
+            aria-pressed="false"
+            data-edit-favorite
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 20.5s-7.6-4.6-9.4-9.3C1.3 7.9 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.8 3.4 4.5 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"
+              />
+            </svg>
+          </button>
           <button
             type="button"
             class="log-modal__close"
@@ -601,8 +645,32 @@
                none. -->
           <span class="cover edit-modal__cover" aria-hidden="true"></span>
 
-          <!-- Disabled in view mode, so the values show but can't change. -->
-          <fieldset class="edit-modal__fields" disabled>
+          <!-- View mode: the log's details as plain text, filled in by
+               editModal.js. The form below only shows in edit mode. -->
+          <dl class="edit-modal__details">
+            <div class="edit-modal__detail">
+              <dt class="log-label">Status</dt>
+              <dd class="edit-modal__value" id="edit-view-status"></dd>
+            </div>
+            <div class="edit-modal__detail">
+              <dt class="log-label">Date</dt>
+              <dd class="edit-modal__value" id="edit-view-date"></dd>
+            </div>
+            <div class="edit-modal__detail">
+              <dt class="log-label">Rating</dt>
+              <dd class="edit-modal__value" id="edit-view-rating"></dd>
+            </div>
+            <div class="edit-modal__detail" id="edit-view-notes-row">
+              <dt class="log-label">Notes</dt>
+              <dd
+                class="edit-modal__value edit-modal__notes"
+                id="edit-view-notes"
+              ></dd>
+            </div>
+          </dl>
+
+          <!-- Edit mode only. -->
+          <fieldset class="edit-modal__fields" hidden>
             <div class="log-row">
               <!-- Values match LOG_STATUS in js/constants.js. -->
               <fieldset class="log-field">
@@ -1225,6 +1293,7 @@
     <script type="module" src="js/frontend/headerProfile.js"></script>
     <script type="module" src="js/frontend/shelfData.js"></script>
     <script type="module" src="js/frontend/friendsSidebar.js"></script>
+    <script type="module" src="js/frontend/shelfSidebar.js"></script>
     <!-- shelf.js also loads editModal.js -->
     <script type="module" src="js/frontend/shelf.js"></script>
     <script type="module" src="js/frontend/themePicker.js"></script>

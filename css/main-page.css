@@ -53,6 +53,17 @@
   box-shadow: 0 12px 32px rgba(21, 39, 47, 0.18);
 }
 
+/* Dark mode: the border above matches the page and a dark shadow barely
+   shows, so the menu blended in. A lighter panel, a visible edge and a
+   deeper shadow lift it off the page. */
+:root[data-theme='dark'] .user-menu__panel {
+  border-color: var(--line-color);
+  background: var(--modal-bg-alt);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
 .user-menu__header {
   display: flex;
   align-items: center;
@@ -392,6 +403,29 @@
   text-transform: none;
 }
 
+/* The status filter in use ("Completed"), at the right end of the first
+   heading. Colored like the status on the cards. */
+.month__filter {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--header-text-color);
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.month__filter[data-status='in_progress'] {
+  color: var(--accent-text-color);
+}
+
+.month__filter[data-status='planned'] {
+  color: var(--placeholder-color);
+}
+
 .media-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -621,6 +655,80 @@
   font-weight: 600;
 }
 
+/* ---------- Favorite heart on cards (your own shelf) ---------- */
+/* Top right of each card. Faded out until the card is hovered or focused,
+   and always shown once the log is a favorite (filled, in the theme
+   color). Only opacity and color change, so nothing moves. z-index puts it
+   above the title button's click area, which covers the card. */
+.media-item__favorite {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease,
+    color 150ms ease;
+}
+
+.media-item:hover .media-item__favorite,
+.media-item:focus-within .media-item__favorite,
+.media-item__favorite[aria-pressed='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.media-item__favorite[aria-pressed='true'] {
+  color: var(--primary-color);
+}
+
+.media-item__favorite svg {
+  width: 16px;
+  height: 16px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  transition: fill 150ms ease;
+}
+
+.media-item__favorite[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.media-item__favorite:focus-visible {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.media-item__favorite:disabled {
+  cursor: default;
+}
+
+/* Someone else's favorite: always shown and filled, but not clickable:
+   clicks go through to the card, even while it's hovered. */
+.media-item__favorite--badge,
+.media-item:hover .media-item__favorite--badge {
+  color: var(--primary-color);
+  opacity: 1;
+  pointer-events: none;
+}
+
+.media-item__favorite--badge svg {
+  fill: currentColor;
+}
+
 /* ---------- List view (data-view="list" on .shelf) ---------- */
 .shelf[data-view='list'] .media-grid {
   grid-template-columns: minmax(0, 1fr);
@@ -634,6 +742,18 @@
   padding: 10px;
   border-radius: 14px;
   background: var(--surface-color);
+}
+
+/* The heart sits at the right end of the row, centered. Rows with a heart
+   keep room for it, so it never covers the text. */
+.shelf[data-view='list'] .media-item:has(.media-item__favorite) {
+  padding-right: 56px;
+}
+
+.shelf[data-view='list'] .media-item__favorite {
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
 }
 
 .shelf[data-view='list'] .cover {
@@ -675,6 +795,13 @@
 @media (max-width: 640px) {
   .btn__extra {
     display: none;
+  }
+
+  /* Smaller and faded, so it doesn't crowd the heading. */
+  .month__filter {
+    padding: 3px 8px;
+    font-size: 0.62rem;
+    opacity: 0.7;
   }
 
   .user-menu {

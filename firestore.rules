@@ -118,6 +118,11 @@ service cloud.firestore {
       return notes is string && notes.size() <= 500;
     }
 
+    // Logs made before favorites existed have no field: that means false.
+    function isValidFavorite(favorite) {
+      return favorite is bool;
+    }
+
     // --------------------------------------------
     // ------------- User Collections -------------
     // --------------------------------------------
@@ -153,17 +158,19 @@ service cloud.firestore {
         allow list: if canReadGated(userId) && request.query.limit <= 100;
         allow create: if false;                // cloud functions addMediaEntry only
         allow delete: if isOwner(userId);
-        // The owner may edit only status, rating, date and notes. Everything
-        // else (category, source, externalId, title, creator, coverImageUrl,
-        // createdAt) is set by addMediaEntry and never changes. All four
-        // editable fields are checked on every update, so a log can't be
-        // left with a bad value or have one of them removed.
+        // The owner may edit only status, rating, date, notes and favorite.
+        // Everything else (category, source, externalId, title, creator,
+        // coverImageUrl, createdAt) is set by addMediaEntry and never
+        // changes. The editable fields are checked on every update, so a log
+        // can't be left with a bad value or have one of them removed.
+        // favorite is optional (older logs don't have it).
         allow update: if isOwner(userId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rating', 'date', 'notes'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rating', 'date', 'notes', 'favorite'])
           && isValidStatus(request.resource.data.status)
           && isValidRating(request.resource.data.rating)
           && isValidLogDate(request.resource.data.date)
-          && isValidNotes(request.resource.data.notes);
+          && isValidNotes(request.resource.data.notes)
+          && isValidFavorite(request.resource.data.get('favorite', false));
       }
 
       // users/{uid}/private/account

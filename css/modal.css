@@ -35,6 +35,21 @@
   background: rgba(21, 39, 47, 0.55);
 }
 
+/* Dark mode, every dialog (Log Media, log details, Settings, Remove
+   friend): the dialog has no border and the dimmed page behind it is a
+   similar blue-grey, so it blended in. A visible edge (drawn as a shadow,
+   so the size doesn't change), a deeper shadow and a darker dim behind it
+   make it stand out. */
+:root[data-theme='dark'] .log-modal {
+  box-shadow:
+    0 0 0 1px var(--line-color),
+    0 24px 70px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme='dark'] .log-modal::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+
 /* Stop the page behind from scrolling while the modal is open */
 body:has(.log-modal[open]) {
   overflow: hidden;
@@ -600,24 +615,84 @@ li:nth-child(3) > .log-result .log-result__thumb {
   border: 0;
 }
 
-/* View mode: the fieldset is disabled. Show the values plainly, not as
-   greyed-out controls, and don't light up stars or options on hover. */
-.edit-modal__fields:disabled .log-segmented,
-.edit-modal__fields:disabled .log-stars,
-.edit-modal__fields:disabled input[type='date'] {
-  pointer-events: none;
+/* View mode: the log's details as plain text (the form is hidden). */
+.edit-modal__details {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  margin: 0;
 }
 
-.edit-modal__fields:disabled .log-input {
-  opacity: 1;
+.edit-modal__detail .log-label {
+  margin-bottom: 6px;
+}
+
+.edit-modal__value {
+  margin: 0;
   color: var(--lm-ink);
-  -webkit-text-fill-color: var(--lm-ink);
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
-/* "No notes." stays muted so it doesn't look like real notes. */
-.edit-modal__fields:disabled .log-input::placeholder {
-  color: var(--lm-muted);
-  -webkit-text-fill-color: var(--lm-muted);
+.edit-modal__value .stars {
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+}
+
+/* Notes keep their line breaks and long words wrap. */
+.edit-modal__notes {
+  font-weight: 400;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* The heart next to the close button. Empty when not a favorite, filled
+   with the theme color when it is. Only colors fade, nothing moves. */
+.edit-modal__favorite {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-right: 10px;
+  padding: 0;
+  border: 1px solid var(--lm-line);
+  border-radius: 10px;
+  background: var(--surface-color);
+  color: var(--lm-ink);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.edit-modal__favorite:hover {
+  background: var(--lm-bg-alt);
+}
+
+.edit-modal__favorite svg {
+  width: 20px;
+  height: 20px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition:
+    fill 150ms ease,
+    stroke 150ms ease;
+}
+
+.edit-modal__favorite[aria-pressed='true'] {
+  color: var(--primary-color);
+}
+
+.edit-modal__favorite[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+
+.edit-modal__favorite:disabled {
+  cursor: default;
 }
 
 .edit-modal__subtitle {

@@ -25,6 +25,7 @@ import {CATEGORY_LABELS, SHELF_CHANGED_EVENT} from '../constants.js';
 import {countText, createStatusLine} from './display.js';
 import {buildEmptyState, buildSection, monthTitle} from './shelfCards.js';
 import {openEditModal} from './editModal.js';
+import {saveFavorite} from './favorite.js';
 import {viewedShelfReady} from './viewedShelf.js';
 
 const PAGE_SIZE = 24;
@@ -34,6 +35,7 @@ const chips = shelf.querySelectorAll('.chip[data-category]');
 const searchInput = document.getElementById('shelf-search');
 const sortSelect = document.getElementById('shelf-sort');
 const ratingSelect = document.getElementById('shelf-rating');
+const statusSelect = document.getElementById('shelf-status-filter');
 const viewButtons = shelf.querySelectorAll('.view-toggle [data-view]');
 const monthsEl = document.getElementById('shelf-months');
 const loadMoreButton = document.getElementById('load-more');
@@ -116,11 +118,13 @@ async function loadChipCounts() {
 function visibleEntries() {
   const search = searchInput.value.trim().toLowerCase();
   const minRating = Number(ratingSelect.value); // 0 = any rating
+  const wantedStatus = statusSelect.value; // '' = any status
 
   const matches = state.entries.filter((entry) => {
     const text = `${entry.title} ${entry.creator || ''}`.toLowerCase();
     if (search && !text.includes(search)) return false;
     if (minRating && (entry.rating || 0) < minRating) return false;
+    if (wantedStatus && entry.status !== wantedStatus) return false;
     return true;
   });
 
@@ -164,7 +168,11 @@ function emptyState() {
   }
   if (state.category) {
     const label = CATEGORY_LABELS[state.category].toLowerCase();
-    return buildEmptyState(`No ${label} logged yet.`, withLogButton);
+    return buildEmptyState(
+      `No ${label} logged yet.`,
+      withLogButton,
+      state.category,
+    );
   }
   if (!state.isOwn) return buildEmptyState('Nothing logged yet.', false);
   return buildEmptyState('Your shelf is empty. Log something!', true);
@@ -176,19 +184,31 @@ function emptyState() {
 function render() {
   const entries = visibleEntries();
   const sections = [];
+  // Your own shelf: a heart button on every card. Someone else's: a
+  // heart only on their favorites, just for show.
+  const card = {heart: state.isOwn ? 'button' : 'badge'};
+  // A status filter in use shows as a pill on the first heading only, so
+  // it isn't repeated on every month.
+  const firstOptions = {card, status: statusSelect.value};
 
   if (entries.length === 0) {
     sections.push(emptyState());
   } else if (sortSelect.value === 'date') {
     for (const [month, monthEntries] of groupByMonth(entries)) {
+      const options = sections.length === 0 ? firstOptions : {card};
       sections.push(
-        buildSection(`month-${month}`, monthTitle(month), monthEntries),
+        buildSection(
+          `month-${month}`,
+          monthTitle(month),
+          monthEntries,
+          options,
+        ),
       );
     }
   } else {
     // Months don't make sense when sorted by title or rating.
     const title = sortSelect.value === 'title' ? 'By title' : 'By rating';
-    sections.push(buildSection('shelf-sorted', title, entries));
+    sections.push(buildSection('shelf-sorted', title, entries, firstOptions));
   }
 
   monthsEl.replaceChildren(...sections);
@@ -259,6 +279,38 @@ function refresh(event) {
 // ---------------------------------------------------------------------------
 
 /**
+ * The log a card belongs to.
+ * @param {HTMLElement} el Any element inside a card.
+ * @return {?Object} The log, or null if it's no longer loaded.
+ */
+function entryOfCard(el) {
+  const id = el.closest('.media-item').dataset.entryId;
+  return state.entries.find((entry) => entry.id === id) || null;
+}
+
+/**
+ * Marks or unmarks a card's log as a favorite. The heart fills in at once;
+ * after the save, SHELF_CHANGED_EVENT redraws the shelf. If the save fails,
+ * the heart goes back and an error shows.
+ * @param {HTMLButtonElement} heart The card's heart button.
+ */
+async function toggleFavorite(heart) {
+  const entry = entryOfCard(heart);
+  if (!entry) return;
+  const favorite = !entry.favorite;
+  heart.setAttribute('aria-pressed', String(favorite));
+  heart.disabled = true;
+  try {
+    await saveFavorite(state.ownerUid, entry, favorite);
+  } catch (error) {
+    console.error('saveFavorite failed', error);
+    heart.setAttribute('aria-pressed', String(Boolean(entry.favorite)));
+    heart.disabled = false;
+    status.error("Couldn't update your favorites. Please try again.");
+  }
+}
+
+/**
  * Wires up the shelf controls and loads the first page of logs.
  * @param {{uid: string, isOwn: boolean}} viewed Whose shelf this is.
  */
@@ -279,14 +331,22 @@ function start(viewed) {
   searchInput.addEventListener('input', render);
   sortSelect.addEventListener('change', render);
   ratingSelect.addEventListener('change', render);
+  statusSelect.addEventListener('change', render);
   loadMoreButton.addEventListener('click', () => loadEntries(false));
 
-  // Clicking a card's title button (which covers the card) opens it.
+  // The heart saves a favorite; anywhere else on a card (its title
+  // button covers the card) opens the log details.
   monthsEl.addEventListener('click', (e) => {
+    // Only the heart button; the heart badge on someone else's shelf
+    // isn't clickable.
+    const heart = e.target.closest('button.media-item__favorite');
+    if (heart) {
+      toggleFavorite(heart);
+      return;
+    }
     const button = e.target.closest('.media-item__open');
     if (!button) return;
-    const id = button.closest('.media-item').dataset.entryId;
-    const entry = state.entries.find((e) => e.id === id);
+    const entry = entryOfCard(button);
     if (entry) openEditModal(entry, {readOnly: !state.isOwn});
   });
   document.addEventListener(SHELF_CHANGED_EVENT, refresh);
