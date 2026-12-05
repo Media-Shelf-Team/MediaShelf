@@ -773,10 +773,6 @@
   outline-offset: 4px;
 }
 
-.media-item:hover .cover {
-  filter: brightness(0.92);
-}
-
 .cover {
   position: relative;
   aspect-ratio: 2 / 3;

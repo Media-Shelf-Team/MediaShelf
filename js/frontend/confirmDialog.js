@@ -17,16 +17,21 @@
 //   if (await confirmAction({title: 'Remove friend?', message: '...',
 //       confirmLabel: 'Remove'})) { ... }
 
+import {closeOnOutsideClick} from './dialogs.js';
+
 const dialog = document.getElementById('confirm-dialog');
 const titleEl = document.getElementById('confirm-dialog-title');
 const messageEl = document.getElementById('confirm-dialog-message');
 const confirmButton = document.getElementById('confirm-dialog-confirm');
 
+// A click outside the pop-up counts as Cancel.
+closeOnOutsideClick(dialog, () => dialog.close('cancel'));
+
 /**
  * Opens the pop-up and waits for the user's answer.
  * @param {{title: string, message: string, confirmLabel: string}} options
  * @return {Promise<boolean>} true if they clicked the confirm button;
- *     false for Cancel or Escape.
+ *     false for Cancel, Escape or a click outside the pop-up.
  */
 export function confirmAction({title, message, confirmLabel}) {
   titleEl.textContent = title;

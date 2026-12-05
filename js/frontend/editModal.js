@@ -28,6 +28,7 @@ import {
 import {buildStars} from './shelfCards.js';
 import {makeStarsClearable} from './stars.js';
 import {createDatePicker} from './datePicker.js';
+import {closeOnOutsideClick} from './dialogs.js';
 import {favoriteTitle, saveFavorite} from './favorite.js';
 
 const modal = document.getElementById('edit-modal');
@@ -286,7 +287,8 @@ confirmDeleteButton.addEventListener('click', async () => {
   announceChange({deleted: currentEntry.id});
 });
 
-// The X and Close buttons close it.
+// The X and Close buttons close it, and so does a click outside it.
 modal.addEventListener('click', (e) => {
   if (e.target.closest('[data-edit-close]')) modal.close();
 });
+closeOnOutsideClick(modal, () => modal.close());

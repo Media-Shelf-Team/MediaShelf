@@ -10,8 +10,9 @@
 //
 // Closing (X or Escape) with unsaved Profile or Privacy changes asks
 // "Discard them?" first, on the tab that has them (so its Save button is
-// right there). Backdrop clicks don't close it.
+// right there). A click outside it works like the X.
 import {signedInUser} from '../auth/signedInPage.js';
+import {closeOnOutsideClick} from './dialogs.js';
 import {
   changePassword,
   deleteAccount,
@@ -318,6 +319,9 @@ tabs.forEach((tab) => {
 modal
   .querySelector('[data-settings-close]')
   .addEventListener('click', requestClose);
+
+// A click outside it: same as the X button.
+closeOnOutsideClick(modal, requestClose);
 
 // Escape: same as the X button.
 modal.addEventListener('cancel', (e) => {

@@ -21,6 +21,7 @@ import {
 import {createStatusLine} from './display.js';
 import {makeStarsClearable} from './stars.js';
 import {createDatePicker} from './datePicker.js';
+import {closeOnOutsideClick} from './dialogs.js';
 
 const modal = document.getElementById('log-modal');
 const form = modal.querySelector('.log-modal__form');
@@ -128,10 +129,11 @@ document.addEventListener('click', (e) => {
   if (opener) openModal(opener.dataset.openLog);
 });
 
-// The X and Cancel buttons close it.
+// The X and Cancel buttons close it, and so does a click outside it.
 modal.addEventListener('click', (e) => {
   if (e.target.closest('[data-log-close]')) modal.close();
 });
+closeOnOutsideClick(modal, () => modal.close());
 
 // ---------------------------------------------------------------------------
 // Saving

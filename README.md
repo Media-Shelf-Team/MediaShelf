@@ -314,6 +314,8 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 | `js/frontend/shelf.js`                | The shelf: loading, chips, search, sort, filters, Clear filters, grid/list, Load more.    |
 | `js/frontend/shelfCards.js`           | Builds the cards and month sections.                                                      |
 | `js/frontend/popover.js`              | Opens and closes the Sort and Filters menus.                                              |
+| `js/frontend/datePicker.js`           | The calendar for the Date field in Log Media and Edit.                                    |
+| `js/frontend/dialogs.js`              | Closes a dialog when you click outside it.                                                |
 | `js/frontend/logModal.js`             | The Log Media modal (search in `js/media/search.js`, save in `js/media/entries.js`).      |
 | `js/frontend/editModal.js`            | The log details modal: view, edit, delete.                                                |
 | `js/frontend/custAndSettingsModal.js` | The Settings modal: Profile, Privacy, Security.                                           |
