@@ -348,6 +348,220 @@
   font-weight: 600;
 }
 
+/* ---------- Filters (Favorites, Rating, Status) ---------- */
+/* The button and a panel that floats below it, over the shelf, so opening
+   it moves nothing. It fades in like the other popups. */
+.filters {
+  position: relative;
+}
+
+.filters__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Holds the arrow, or the count in its place, at one fixed size. */
+.filters__slot {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+/* The arrow, in the text color so it shows in dark mode too. */
+.filters__slot svg {
+  width: 10px;
+  height: 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Filters on: the count replaces the arrow. */
+.filters__slot:has(.filters__count:not([hidden])) svg {
+  display: none;
+}
+
+/* "2" when two filters are on. */
+.filters__count {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--primary-color);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.filters__count[hidden] {
+  display: none;
+}
+
+.filters__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  /* Opens to the left of the button. If the toolbar wrapped and there's
+     no room on the left, filtersMenu.js adds --open-right. */
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 10px;
+  width: 300px;
+  min-width: max-content; /* wider if the Status chips need it */
+  padding: 16px;
+  border: 1px solid var(--secondary-color);
+  border-radius: 14px;
+  background: var(--surface-color);
+  box-shadow: 0 12px 32px rgba(21, 39, 47, 0.18);
+  animation: filters-in 150ms ease-out;
+}
+
+.filters__panel[hidden] {
+  display: none;
+}
+
+.filters__panel .control {
+  width: 100%;
+}
+
+/* The stars and pills come from the log form (css/modal.css), which reads
+   these colors from the dialog; give them the same ones here. */
+.filters__panel {
+  --lm-label: var(--placeholder-color);
+  --lm-line: var(--line-color);
+  --lm-ink: var(--header-text-color);
+  --lm-accent: var(--primary-color);
+  /* Empty stars: a see-through shade of the text color, so they show on
+     the panel in light and dark mode. */
+  --lm-empty: color-mix(in srgb, var(--header-text-color) 22%, transparent);
+}
+
+.filters__panel--open-right {
+  right: auto;
+  left: 0;
+}
+
+/* Contrast like the avatar menu: choices sit on a filled track (like its
+   Light / Dark switch) instead of faint outlines, and divider lines
+   separate the sections. */
+.filters__panel .control--toggle,
+.filters__statuses .log-pill span {
+  border-color: transparent;
+  background: var(--secondary-color);
+}
+
+/* The divider lines between Favorites, Rating and Status, like the
+   avatar menu, are a top border here and a bottom border on Rating (not a
+   fieldset top border: the legend would hide it). */
+.filters__form {
+  display: grid;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-color);
+}
+
+.filters__group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filters__group:first-child {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-color);
+}
+
+/* Favorites on: theme-colored outline over the track. */
+.filters__panel .control--toggle[aria-pressed='true'] {
+  border-color: var(--primary-color);
+}
+
+.filters__group .log-label {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+/* "4 stars" or "Any" next to the Rating label. */
+.filters__hint {
+  color: var(--placeholder-color);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.filters__panel .log-stars label {
+  font-size: 1.6rem;
+}
+
+/* Status: the three chips in one row. Equal widths when there's room,
+   but a chip is never narrower than its words (max-content), so the text
+   can't spill out; the panel grows instead (min-width below). */
+.filters__statuses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 6px;
+}
+
+.filters__statuses .log-pill span {
+  display: block;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  text-align: center;
+  white-space: nowrap;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+@keyframes filters-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.filters__clear {
+  justify-self: center;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-text-color);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.filters__clear:hover {
+  background: var(--hover-color);
+}
+
+.filters__clear:disabled {
+  color: var(--placeholder-color);
+  background: none;
+  cursor: default;
+}
+
+/* Dark mode: lift the panel off the page like the avatar menu. */
+:root[data-theme='dark'] .filters__panel {
+  border-color: var(--line-color);
+  background: var(--modal-bg-alt);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
 .view-toggle {
   display: flex;
   overflow: hidden;
@@ -403,7 +617,7 @@
   text-transform: none;
 }
 
-/* The filters in use ("4+ stars", "Completed", "Favorites"), at the
+/* The filters in use ("4 stars", "Completed", "Favorites"), at the
    right end of the first heading. Status colored like the status on the
    cards. */
 .month__filters {
@@ -839,6 +1053,23 @@
 @media (max-width: 640px) {
   .btn__extra {
     display: none;
+  }
+
+  /* The Filters panel spans the toolbar's width, just below it, so it
+     never runs past the screen edge wherever the button lands. */
+  .toolbar {
+    position: relative;
+  }
+
+  .filters {
+    position: static;
+  }
+
+  .filters__panel,
+  .filters__panel--open-right {
+    right: 0;
+    left: 0;
+    width: auto;
   }
 
   /* Smaller and faded, so it doesn't crowd the heading. */

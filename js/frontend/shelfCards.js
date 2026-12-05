@@ -183,7 +183,7 @@ function buildFavoriteBadge() {
  * @param {{card: (Object|undefined), rating: (string|undefined),
  *     status: (string|undefined), favorites: (boolean|undefined)}=} options
  *     card       passed to buildCard() for each log.
- *     rating     a rating filter in use, as its label ('4+ stars'),
+ *     rating     a rating filter in use, as its label ('4 stars'),
  *     status     a status filter in use ('completed', ...) and
  *     favorites  whether the Favorites filter is on: shown as pills at
  *                the right end of the heading.
