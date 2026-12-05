@@ -242,6 +242,13 @@ test('friends only to private: a friend can no longer read logs', async () => {
   await assertFails(getDoc(ref));
 });
 
+// The My Shelf Friends card asks for each friend's newest log this way.
+test('friends only to private: a friend can no longer list the newest log', async () => {
+  await setFrankVisibility('private');
+  const ref = collection(dbAs('gina'), 'users/frank/mediaEntries');
+  await assertFails(getDocs(query(ref, orderBy('date', 'desc'), limit(1))));
+});
+
 test('private: the owner can still read their own logs', async () => {
   await setFrankVisibility('private');
   const ref = doc(dbAs('frank'), 'users/frank/mediaEntries/movie_550');

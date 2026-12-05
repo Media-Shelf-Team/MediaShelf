@@ -1,4 +1,4 @@
-// Builds the rows and tiles for friends and friend requests. Used by the
+// Builds the rows for friends and friend requests. Used by the
 // Friends card and Friend Requests card on My Shelf (friendsSidebar.js) and
 // by the Friends page (friendsPage.js).
 //
@@ -11,6 +11,7 @@
 // .eslintrc.js).
 import {HOME_PAGE} from '../constants.js';
 import {avatarSrc} from './display.js';
+import {buildStars} from './shelfCards.js';
 
 // ---------------------------------------------------------------------------
 // Small pieces
@@ -140,7 +141,7 @@ function createPersonInfo(person, extraText) {
 }
 
 // ---------------------------------------------------------------------------
-// Rows and tiles
+// Rows
 // ---------------------------------------------------------------------------
 
 /**
@@ -208,21 +209,51 @@ export function createFriendRow(person, onRemove) {
 }
 
 /**
- * A friend in the Friends card's grid: avatar with the name under it,
- * linking to their shelf.
- * @param {Object} person The friend.
+ * The small line under a friend's name in the My Shelf Friends card: what
+ * they logged last ("Logged Dune" and its stars), or why that can't show.
+ * @param {Object} person The friend, with `latestLog` (see
+ *     createFriendActivityRow).
+ * @return {?HTMLElement} null when their latest log couldn't be loaded.
+ */
+function createLatestLogLine(person) {
+  if (person.visibility === 'private') {
+    return createEl('p', 'person__meta', 'Private shelf');
+  }
+  if (person.latestLog === undefined) return null;
+  if (person.latestLog === null) {
+    return createEl('p', 'person__meta', 'Nothing logged yet');
+  }
+
+  const line = createEl('p', 'person__meta person__latest');
+  const title = `Logged ${person.latestLog.title}`;
+  line.append(createEl('span', 'person__latest-title', title));
+  const stars = buildStars(person.latestLog.rating);
+  if (stars) line.append(stars);
+  return line;
+}
+
+/**
+ * A friend in the My Shelf Friends card: avatar, name and their latest
+ * log, linking to their shelf.
+ * @param {Object} person The friend, plus `latestLog`: their newest log,
+ *     null if they have none, or undefined if it couldn't be loaded.
  * @return {HTMLLIElement}
  */
-export function createFriendTile(person) {
-  const link = createEl('a', 'friend-tile');
+export function createFriendActivityRow(person) {
+  const link = createEl('a', 'person');
   link.href = shelfUrl(person.uid);
   link.title = handleText(person) || person.displayName;
-  link.append(createAvatar(person.avatarId, 'friend-tile__avatar'));
-  link.append(createEl('span', 'friend-tile__name', person.displayName));
+  link.append(createAvatar(person.avatarId, 'person__avatar'));
 
-  const item = document.createElement('li');
-  item.append(link);
-  return item;
+  const text = createEl('div', 'person__text');
+  text.append(createEl('p', 'person__name', person.displayName));
+  const latest = createLatestLogLine(person);
+  if (latest) text.append(latest);
+  link.append(text);
+
+  const row = createEl('li', 'person-row');
+  row.append(link);
+  return row;
 }
 
 /**

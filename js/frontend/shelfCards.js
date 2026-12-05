@@ -59,7 +59,7 @@ export function monthTitle(monthKey) {
  * @param {?number} rating 1-5 or null.
  * @return {?HTMLElement}
  */
-function buildStars(rating) {
+export function buildStars(rating) {
   if (rating === null || rating === undefined) return null;
   const stars = make('span', 'stars', '★'.repeat(MAX_RATING));
   stars.dataset.rating = String(rating);

@@ -1,18 +1,19 @@
 // The friends part of My Shelf:
 //   - the Friend Requests card (incoming requests, Accept / Decline), which
 //     is hidden when there are none
-//   - the Friends card (count, the first FRIENDS_PREVIEW_COUNT friends,
-//     "See all friends")
+//   - the Friends card (count, the first FRIENDS_PREVIEW_COUNT friends
+//     with what each logged last, "See all friends")
 //   - the Friends number in the profile stats
 //
 // It only runs on the signed-in user's own shelf: on someone else's shelf
 // (main-page.html?u=) viewedShelf.js hides the sidebar.
 import {listFriends, listIncomingRequests} from '../database/friends.js';
+import {listEntries} from '../database/entries.js';
 import {getFriendErrorMessage, respondToFriendRequest} from '../functions.js';
 import {FRIENDS_PREVIEW_COUNT, MAX_QUERY_LIMIT} from '../constants.js';
 import {countText, createStatusLine} from './display.js';
 import {
-  createFriendTile,
+  createFriendActivityRow,
   createRequestRow,
   showPeople,
 } from './friendsDisplay.js';
@@ -44,6 +45,29 @@ function showFriendCount(result) {
 }
 
 /**
+ * Adds each friend's newest log to them, as `latestLog`: the log, null if
+ * they have none, or undefined if it can't be read. Private shelves are
+ * skipped (the rules wouldn't allow it). Friends-only shelves are fine:
+ * these are all friends.
+ * @param {Array<Object>} friends From listFriends().
+ * @return {Promise<Array<Object>>}
+ */
+function addLatestLogs(friends) {
+  return Promise.all(
+    friends.map(async (friend) => {
+      if (friend.visibility === 'private') return friend;
+      try {
+        const {entries} = await listEntries(friend.uid, {pageSize: 1});
+        return {...friend, latestLog: entries[0] || null};
+      } catch (error) {
+        console.error("My Shelf: could not load a friend's latest log", error);
+        return friend;
+      }
+    }),
+  );
+}
+
+/**
  * Loads the Friends card and the Friends stat.
  * @param {string} uid The signed-in user's ID.
  */
@@ -53,12 +77,10 @@ async function loadFriends(uid) {
     // shows "99+" when there's more than one page.
     const {friends, hasMore} = await listFriends(uid);
     showFriendCount({count: friends.length, capped: hasMore});
-    showPeople(
-      friendsList,
-      friendsEmpty,
+    const preview = await addLatestLogs(
       friends.slice(0, FRIENDS_PREVIEW_COUNT),
-      createFriendTile,
     );
+    showPeople(friendsList, friendsEmpty, preview, createFriendActivityRow);
     friendsStatus.clear();
   } catch (error) {
     console.error('My Shelf: could not load friends', error);
