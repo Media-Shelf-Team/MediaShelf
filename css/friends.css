@@ -27,6 +27,21 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* "User not found" on someone else's shelf: a "?" in the page background
+   color on a circle in the text color, so it flips with light/dark. Size
+   and position come from .profile__avatar (main-page.css). */
+.profile__avatar--unknown {
+  display: grid;
+  place-items: center;
+  background: var(--header-text-color);
+  color: var(--secondary-color);
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 1;
+  user-select: none;
+}
+
 /* ---------- Cards ---------- */
 .side-card {
   padding: 26px;
@@ -316,6 +331,11 @@
 }
 
 @media (max-width: 640px) {
+  /* The avatar shrinks to 104px here (main-page.css). */
+  .profile__avatar--unknown {
+    font-size: 3rem;
+  }
+
   .side-card {
     padding: 20px;
   }

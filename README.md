@@ -55,8 +55,6 @@ firebase emulators:start   # Emulator UI at http://localhost:4000
 npx serve .                # open the URL it prints
 ```
 
-`serve.json` turns off `serve`'s clean URLs, which would redirect `main-page.html?u=...` to `/main-page` and drop the `?u=` (a friend's shelf would open your own). Its rewrite keeps `/` opening `index.html`.
-
 On `localhost` or `127.0.0.1`, the app uses the local emulators, so nothing reaches the live Firebase project. The Firestore emulator uses the same `firestore.rules`.
 
 | Emulator       | Port |

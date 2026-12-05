@@ -73,6 +73,20 @@ function showCard(card, username) {
 }
 
 /**
+ * Swaps the profile picture for a "?" circle in the theme's colors (see
+ * .profile__avatar--unknown in css/friends.css), for a user that doesn't
+ * exist. An <img> can't follow the light/dark theme, so it's a <div>.
+ */
+function showUnknownAvatar() {
+  const unknown = document.createElement('div');
+  unknown.className = 'profile__avatar profile__avatar--unknown';
+  unknown.setAttribute('role', 'img');
+  unknown.setAttribute('aria-label', 'Unknown user');
+  unknown.textContent = '?';
+  document.querySelector('.profile__avatar').replaceWith(unknown);
+}
+
+/**
  * Name, avatar and username, for the signed-in user's own profile.
  * @param {string} uid The signed-in user's ID.
  */
@@ -149,6 +163,7 @@ function startOwnShelf(uid) {
  */
 function startOtherShelf({uid, card, canSee}) {
   if (!card) {
+    showUnknownAvatar();
     setText('.profile__name', 'User not found');
     setText('.profile__bio', "We couldn't find that user.");
     document.querySelector('.profile__side').hidden = true;
