@@ -229,6 +229,23 @@ body:has(.log-modal[open]) {
   resize: vertical;
 }
 
+/* Date fields (Log Media and Edit). iPhone Safari gives date inputs a
+   built-in width that ignores width: 100%, so on a phone the field ran
+   past the screen and the dialog scrolled sideways. Dropping the native
+   look lets it fit; the date picker still opens on tap. */
+.log-input[type='date'] {
+  min-width: 0;
+  max-width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Without the native look, Safari centers the date; keep it left like
+   the other fields. */
+.log-input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 /* Search results, filled in by js/media/search.js */
 .log-results {
   max-height: 360px; /* about 5 results; the rest scroll inside the box */

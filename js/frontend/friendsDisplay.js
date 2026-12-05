@@ -210,7 +210,7 @@ export function createFriendRow(person, onRemove) {
 
 /**
  * The small line under a friend's name in the My Shelf Friends card: what
- * they logged last ("Logged Dune" and its stars), or why that can't show.
+ * they logged last ("Dune" and its stars), or why that can't show.
  * @param {Object} person The friend, with `latestLog` (see
  *     createFriendActivityRow).
  * @return {?HTMLElement} null when their latest log couldn't be loaded.
@@ -225,8 +225,7 @@ function createLatestLogLine(person) {
   }
 
   const line = createEl('p', 'person__meta person__latest');
-  const title = `Logged ${person.latestLog.title}`;
-  line.append(createEl('span', 'person__latest-title', title));
+  line.append(createEl('span', 'person__latest-title', person.latestLog.title));
   const stars = buildStars(person.latestLog.rating);
   if (stars) line.append(stars);
   return line;

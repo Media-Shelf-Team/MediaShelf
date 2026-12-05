@@ -16,6 +16,11 @@
 
 .sidebar {
   display: grid;
+  /* minmax(0, ...) and min-width: 0 keep the sidebar inside its 340px
+     column; long text inside gets cut off with "..." instead of making
+     the sidebar wider (past the profile card). */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 24px;
   grid-column: 2;
   grid-row: 2;
@@ -177,7 +182,7 @@
   font-size: 0.85rem;
 }
 
-/* "Logged Dune ★★★★★" in the My Shelf Friends card: a long title is cut
+/* "Dune ★★★★★" in the My Shelf Friends card: a long title is cut
    off with "...", the stars always show. */
 .person__latest {
   display: flex;
@@ -186,6 +191,7 @@
 }
 
 .person__latest-title {
+  min-width: 0; /* lets it shrink, so the "..." shows */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
