@@ -183,14 +183,18 @@ textarea.field-input {
   display: block;
   width: 64px;
   height: 64px;
+  border: 3px solid var(--primary-color);
   border-radius: 50%;
   background: var(--placeholder-color);
-  box-shadow: 0 0 0 3px var(--secondary-color);
   transition: box-shadow 0.15s ease;
 }
 
+/* Every avatar has the theme ring; the picked one gets a second ring
+   outside it, with a gap. */
 .avatar-option input:checked + img {
-  box-shadow: 0 0 0 4px var(--primary-color);
+  box-shadow:
+    0 0 0 3px var(--secondary-color),
+    0 0 0 6px var(--header-text-color);
 }
 
 .avatar-option input:focus-visible + img {
