@@ -23,12 +23,13 @@ export async function seedData(testEnv) {
     await setDoc(doc(db, 'users/alice'), {
       displayName: 'Alice',
       avatarId: 'avatar1',
-      isPublic: true,
+      visibility: 'public',
+      username: 'alice',
     });
     await setDoc(doc(db, 'users/carol'), {
       displayName: 'Carol',
       avatarId: 'avatar2',
-      isPublic: false,
+      visibility: 'private',
     });
     await setDoc(doc(db, 'users/alice/profile/details'), {bio: 'Hi'});
 

@@ -27,6 +27,9 @@ export const FORGOT_PASSWORD_PAGE = 'forgot-password.html';
 // For signed-in users whose profile was never created (see finishSignup.js).
 export const FINISH_SIGNUP_PAGE = 'finish-signup.html';
 
+// How many friends the Friends card on My Shelf shows before "See all".
+export const FRIENDS_PREVIEW_COUNT = 8;
+
 // media categories (Make sure these match functions/lib/validate.js)
 // The first part of a log's ID, e.g. movie_603 or show_1396.
 export const CATEGORIES = Object.freeze({
@@ -112,3 +115,12 @@ export const ACCENT_COLORS = Object.freeze([
   'orange',
 ]);
 export const DEFAULT_ACCENT_COLOR = 'red';
+
+// Who can see a user's bio and logs, saved as users/{uid}.visibility.
+// Name and avatar are always visible to signed-in users.
+// Keep in sync with firestore.rules (isValidVisibility).
+export const VISIBILITIES = Object.freeze({
+  PUBLIC: 'public', // anyone signed in
+  FRIENDS: 'friends', // only friends
+  PRIVATE: 'private', // only the owner
+});

@@ -76,7 +76,8 @@ describe('createUserProfile', () => {
     const user = (await db.doc('users/alice').get()).data();
     assert.strictEqual(user.displayName, 'kevin_q');
     assert.strictEqual(user.avatarId, 'avatar1');
-    assert.strictEqual(user.isPublic, false); // starts private
+    assert.strictEqual(user.visibility, 'private'); // starts private
+    assert.strictEqual(user.username, 'kevin_q'); // public, read-only
 
     const details = await db.doc('users/alice/profile/details').get();
     assert.strictEqual(details.data().bio, '');

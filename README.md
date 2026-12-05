@@ -192,7 +192,7 @@ Deploy with `firebase deploy --only functions`.
 | `notes`         | User (editable) | 0–500 characters; `''` when empty                                              |
 | `createdAt`     | Server          | Server time when the log was added; never changes                              |
 
-**Always query media entries with `limit()` of 100 or less**, or the query fails with `Missing or insufficient permissions`. This includes count queries. Use the functions in `js/database/entries.js`, which already do this: `listEntries` pages with `startAfter()`, and `countEntries` counts up to 100 (shown as "100+").
+**Always query media entries with `limit()` of 100 or less**, or the query fails with `Missing or insufficient permissions`. This includes count queries. Use the functions in `js/database/entries.js`, which already do this: `listEntries` pages with `startAfter()`, and `countEntries` counts up to 100 (shown as "99+").
 
 **Keep these values in sync.** Change every copy (and the tests) in the same pull request:
 
@@ -258,7 +258,7 @@ The test users are Alice (public profile), Carol (private profile), Bob (no prof
 Every page looks like My Shelf (`main-page.html`): the cream background, white rounded cards, red buttons, and uppercase Inter Tight headings.
 
 - `css/theme.css` holds everything shared: colors, fonts, buttons (`btn`, `btn--primary`, `btn--outline`), the header (`site-header`, `logo`, `site-nav`), the footer (`site-footer`), cards (`card`), headings (`display-title`), chips, badges and form fields (`field-label`, `field-input`, `field-hint`). Link it first on every page.
-- Each page then links its own stylesheet for its layout only (`main-page.css` and `modal.css`/`cust-and-settings.css` for its modals, `auth.css` for log-in, sign-up and forgot password, `landing.css`, `about.css`). Don't redefine colors or fonts there; use the variables from `theme.css`, such as `var(--primary-color)`.
+- Each page then links its own stylesheet for its layout only (`main-page.css` and `modal.css`/`cust-and-settings.css` for its modals, `friends.css` for the friends sidebar and Friends page, `auth.css` for log-in, sign-up and forgot password, `landing.css`, `about.css`). Don't redefine colors or fonts there; use the variables from `theme.css`, such as `var(--primary-color)`.
 - Dark mode: every page loads `<script src="js/applyTheme.js"></script>` in `<head>`, just before `theme.css`. It sets `data-theme` on `<html>` from the user's System / Light / Dark choice (saved in localStorage). Any new color must be a variable in `theme.css` with a value in both `:root` and `:root[data-theme='dark']`.
 - Every page loads the same fonts with this link in `<head>`:
 
@@ -307,13 +307,18 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 | File                                  | What it does                                                                              |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `js/auth/signedInPage.js`             | The guard: sends signed-out users to log in, and users with no profile to finish sign-up. |
-| `js/frontend/shelfData.js`            | The profile card, header avatar and menu, and the Logged / This month stats.              |
+| `js/frontend/viewedShelf.js`          | Whose shelf this is: yours, or someone else's with `main-page.html?u=<uid>` (read-only).  |
+| `js/frontend/headerProfile.js`        | The header avatar and menu (always the signed-in user).                                   |
+| `js/frontend/shelfData.js`            | The profile card and the Logged / This month stats.                                       |
 | `js/frontend/shelf.js`                | The shelf: loading, chips, search, sort, rating filter, grid/list, Load more.             |
 | `js/frontend/shelfCards.js`           | Builds the cards and month sections.                                                      |
 | `js/frontend/logModal.js`             | The Log Media modal (search in `js/media/search.js`, save in `js/media/entries.js`).      |
 | `js/frontend/editModal.js`            | The log details modal: view, edit, delete.                                                |
 | `js/frontend/custAndSettingsModal.js` | The Settings modal: Profile, Privacy, Security.                                           |
 | `js/frontend/mainPage.js`             | The avatar menu.                                                                          |
+| `js/frontend/friendsSidebar.js`       | The Friend requests and Friends cards, and the Friends stat.                              |
+
+`friends.html` (the Friends page) loads `js/frontend/friendsPage.js` and `js/frontend/headerProfile.js`. Friend data is read in `js/database/friends.js`; sending, answering and removing go through the Cloud Functions in `js/functions.js`.
 
 **Keeping things in sync without reloading:** after a change, scripts fire an event on `document` and the others update themselves.
 

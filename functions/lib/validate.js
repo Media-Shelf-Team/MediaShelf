@@ -11,6 +11,11 @@
 // Username: 3-30 lowercase letters, digits or underscores.
 const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
 
+// User IDs from Firebase Auth: letters and digits, up to 128 characters.
+// Checked before a uid from the client goes into a document path, so it
+// can't contain a "/".
+const UID_PATTERN = /^[A-Za-z0-9]{1,128}$/;
+
 // Avatars bundled in the app. Only add IDs, never remove them.
 const AVATAR_IDS = ['avatar1', 'avatar2', 'avatar3', 'avatar4'];
 
@@ -48,7 +53,7 @@ const MAX_TITLE_LENGTH = 300;
 
 /**
  * True if value is an object with no keys outside `allowed`, so a request
- * can't slip in extra fields like isPublic.
+ * can't slip in extra fields like visibility.
  * @param {*} value Request data.
  * @param {string[]} allowed The keys the object may have.
  * @return {boolean}
@@ -68,6 +73,15 @@ function isValidUsername(value) {
   // typeof first: USERNAME_PATTERN.test(12345) would test the string
   // "12345" and pass.
   return typeof value === 'string' && USERNAME_PATTERN.test(value);
+}
+
+/**
+ * True if value looks like a Firebase Auth user ID.
+ * @param {*} value The value to check.
+ * @return {boolean}
+ */
+function isValidUid(value) {
+  return typeof value === 'string' && UID_PATTERN.test(value);
 }
 
 /**
@@ -265,6 +279,7 @@ module.exports = {
   MAX_NOTES_LENGTH,
   hasOnlyKeys,
   isValidUsername,
+  isValidUid,
   isValidAvatarId,
   isValidCategory,
   isValidStatus,

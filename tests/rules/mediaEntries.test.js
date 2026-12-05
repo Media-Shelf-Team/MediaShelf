@@ -67,7 +67,9 @@ test('carol can read alices log', async () => {
 // bob reading carol's log right after carol switches to public
 test('bob can read carols log after she goes public', async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
-    await updateDoc(doc(context.firestore(), 'users/carol'), {isPublic: true});
+    await updateDoc(doc(context.firestore(), 'users/carol'), {
+      visibility: 'public',
+    });
   });
   const ref = doc(bobDb(testEnv), 'users/carol/mediaEntries/book_OL1W');
   await assertSucceeds(getDoc(ref));
@@ -293,7 +295,7 @@ test('signed out user cannot read carols log', async () => {
 test('bob cannot read alices log after she goes private', async () => {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await updateDoc(doc(context.firestore(), 'users/alice'), {
-      isPublic: false,
+      visibility: 'private',
     });
   });
   const ref = doc(bobDb(testEnv), 'users/alice/mediaEntries/movie_550');

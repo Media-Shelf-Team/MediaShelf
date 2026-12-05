@@ -1,4 +1,6 @@
 // The shelf on My Shelf: loads the user's logs and shows them by month.
+// On someone else's shelf (main-page.html?u=, see viewedShelf.js) it shows
+// their logs, read-only.
 //
 // What Firestore does (js/database/entries.js):
 //   - newest date first, PAGE_SIZE logs at a time ("Load more")
@@ -9,7 +11,8 @@
 //   - sorting by title or rating
 //   - the rating filter
 //
-// Clicking a card opens the Edit log dialog (editModal.js).
+// Clicking a card opens the Edit log dialog (editModal.js); on someone
+// else's shelf it opens without Edit and Delete.
 //
 // After a log is added, edited or deleted, any script can refresh the
 // shelf, chip counts and stats without reloading the page:
@@ -17,12 +20,12 @@
 // An edit or delete passes what changed ({updated: entry} or
 // {deleted: entryId}), so only that card changes and the logs loaded with
 // "Load more" stay.
-import {signedInUser, signedInUserReady} from '../auth/signedInPage.js';
 import {countEntries, listEntries} from '../database/entries.js';
 import {CATEGORY_LABELS, SHELF_CHANGED_EVENT} from '../constants.js';
-import {createStatusLine} from './display.js';
+import {countText, createStatusLine} from './display.js';
 import {buildEmptyState, buildSection, monthTitle} from './shelfCards.js';
 import {openEditModal} from './editModal.js';
+import {viewedShelfReady} from './viewedShelf.js';
 
 const PAGE_SIZE = 24;
 
@@ -36,8 +39,10 @@ const monthsEl = document.getElementById('shelf-months');
 const loadMoreButton = document.getElementById('load-more');
 const status = createStatusLine(document.getElementById('shelf-status'));
 
-// What's loaded and which chip is on.
+// Whose shelf, what's loaded and which chip is on.
 const state = {
+  ownerUid: null, // set in start()
+  isOwn: true, // false on someone else's shelf
   category: '', // '' = All
   entries: [],
   lastDoc: null,
@@ -63,7 +68,7 @@ async function loadEntries(fresh) {
   status.loading();
 
   try {
-    const page = await listEntries(signedInUser.uid, {
+    const page = await listEntries(state.ownerUid, {
       category: state.category || undefined,
       pageSize: PAGE_SIZE,
       after: fresh ? undefined : state.lastDoc,
@@ -78,24 +83,23 @@ async function loadEntries(fresh) {
   } catch (error) {
     if (loadNumber !== latestLoad) return;
     console.error('Could not load the shelf', error);
-    status.error("Couldn't load your shelf. Please try again.");
+    status.error("Couldn't load this shelf. Please try again.");
   } finally {
     if (loadNumber === latestLoad) loadMoreButton.disabled = false;
   }
 }
 
 /**
- * Fills in the number on each chip ("100+" at the query limit).
+ * Fills in the number on each chip ("99+" at the query limit).
  */
 async function loadChipCounts() {
   await Promise.all(
     [...chips].map(async (chip) => {
       const category = chip.dataset.category;
-      const result = await countEntries(signedInUser.uid, {
+      const result = await countEntries(state.ownerUid, {
         category: category || undefined,
       });
-      const text = result.capped ? `${result.count}+` : String(result.count);
-      chip.querySelector('.chip__count').textContent = text;
+      chip.querySelector('.chip__count').textContent = countText(result);
     }),
   );
 }
@@ -153,13 +157,16 @@ function groupByMonth(entries) {
  * @return {HTMLElement}
  */
 function emptyState() {
+  // Only the owner gets the + Log Media button.
+  const withLogButton = state.isOwn;
   if (state.entries.length > 0) {
-    return buildEmptyState('Nothing on your shelf matches that.', false);
+    return buildEmptyState('Nothing on this shelf matches that.', false);
   }
   if (state.category) {
     const label = CATEGORY_LABELS[state.category].toLowerCase();
-    return buildEmptyState(`No ${label} logged yet.`, true);
+    return buildEmptyState(`No ${label} logged yet.`, withLogButton);
   }
+  if (!state.isOwn) return buildEmptyState('Nothing logged yet.', false);
   return buildEmptyState('Your shelf is empty. Log something!', true);
 }
 
@@ -251,8 +258,18 @@ function refresh(event) {
 // Start
 // ---------------------------------------------------------------------------
 
-/** Wires up the shelf controls and loads the first page of logs. */
-function start() {
+/**
+ * Wires up the shelf controls and loads the first page of logs.
+ * @param {{uid: string, isOwn: boolean}} viewed Whose shelf this is.
+ */
+function start(viewed) {
+  state.ownerUid = viewed.uid;
+  state.isOwn = viewed.isOwn;
+  if (!viewed.isOwn) {
+    searchInput.placeholder = 'Search this shelf...';
+    searchInput.setAttribute('aria-label', 'Search this shelf');
+  }
+
   chips.forEach((chip) => {
     chip.addEventListener('click', () => selectChip(chip));
   });
@@ -270,14 +287,15 @@ function start() {
     if (!button) return;
     const id = button.closest('.media-item').dataset.entryId;
     const entry = state.entries.find((e) => e.id === id);
-    if (entry) openEditModal(entry);
+    if (entry) openEditModal(entry, {readOnly: !state.isOwn});
   });
   document.addEventListener(SHELF_CHANGED_EVENT, refresh);
 
   refresh();
 }
 
-// Start once the page guard has confirmed the user (see signedInPage.js).
-signedInUserReady.then((user) => {
-  if (user) start();
+// Start once it's known whose shelf this is (see viewedShelf.js). Nothing
+// loads when the visitor isn't allowed to see the logs.
+viewedShelfReady.then((viewed) => {
+  if (viewed && viewed.canSee) start(viewed);
 });
