@@ -26,6 +26,9 @@ export const SIGNUP_PAGE = 'signup.html';
 export const FORGOT_PASSWORD_PAGE = 'forgot-password.html';
 // For signed-in users whose profile was never created (see finishSignup.js).
 export const FINISH_SIGNUP_PAGE = 'finish-signup.html';
+// For signed-in users who haven't clicked the link in the verification
+// email yet (see verifyEmail.js).
+export const VERIFY_EMAIL_PAGE = 'verify-email.html';
 
 // How many friends the Friends card on My Shelf shows before "See all".
 export const FRIENDS_PREVIEW_COUNT = 8;

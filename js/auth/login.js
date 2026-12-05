@@ -24,13 +24,14 @@ loginForm.addEventListener('submit', async (event) => {
   const formData = new FormData(loginForm);
   const email = formData.get('email');
   const password = formData.get('password');
+  const keepAfterClose = formData.get('keepSignedIn') === 'on';
 
   // Disable the submit button to prevent multiple submissions
   submitButton.disabled = true;
 
   try {
     // Attempt to log in with the provided email and password
-    await login(email, password);
+    await login(email, password, keepAfterClose);
 
     // Redirect to the home page after successful login
     location.replace(HOME_PAGE);

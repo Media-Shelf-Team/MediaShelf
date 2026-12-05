@@ -14,7 +14,7 @@ import {
   startAfter,
   where,
 } from 'firebase/firestore';
-import {createTestEnv} from './helpers.js';
+import {createTestEnv, VERIFIED} from './helpers.js';
 
 // Tests for friends-only visibility, users/{uid}/friends and
 // friendRequests.
@@ -77,7 +77,7 @@ after(async () => {
  * @return {Firestore}
  */
 function dbAs(uid) {
-  return testEnv.authenticatedContext(uid).firestore();
+  return testEnv.authenticatedContext(uid, VERIFIED).firestore();
 }
 
 // ===========================================================================

@@ -1,19 +1,25 @@
 // Finish-signup page script.
 //
-// For a signed-in user with no profile: sign-up created the Auth account,
-// but createUserProfile failed and the account couldn't be deleted.
-// signedInPage.js sends them here. They pick an avatar and username, and
-// this page calls createUserProfile, or they log out.
+// For a signed-in user with a verified email but no profile. verifyEmail.js
+// creates the profile itself and only sends users here when that failed
+// (e.g. the username was taken in the meantime) or when the sign-up picks
+// weren't remembered (another browser). signedInPage.js also sends users
+// without a profile here.
+//
+// With remembered picks (pendingProfile.js), the form is filled in and
+// tried once more, which shows why it failed. Then they fix the username
+// or avatar here, or log out.
 import {
   getProfileErrorMessage,
   logout,
   requireSignedInUser,
   showError,
 } from './auth.js';
+import {clearPendingProfile, loadPendingProfile} from './pendingProfile.js';
 import {createUserProfile, getFunctionErrorReason} from '../functions.js';
 import {getUserCard} from '../database/profile.js';
 import {checkAvatarId, checkUsername} from '../media/validate.js';
-import {HOME_PAGE} from '../constants.js';
+import {HOME_PAGE, VERIFY_EMAIL_PAGE} from '../constants.js';
 
 const form = document.getElementById('finish-signup-form');
 const errorElement = document.getElementById('finish-signup-error');
@@ -36,17 +42,6 @@ async function hasProfile(uid) {
   }
 }
 
-// Signed-out visitors go to log in; users who already have a profile go to
-// My Shelf. Everyone else sees the form.
-const user = await requireSignedInUser();
-if (user) {
-  if (await hasProfile(user.uid)) {
-    location.replace(HOME_PAGE);
-  } else {
-    document.documentElement.removeAttribute('data-auth');
-  }
-}
-
 /**
  * Turns the submit button off while the profile is being created.
  * @param {boolean} busy Whether a request is in progress.
@@ -57,14 +52,26 @@ function setBusy(busy) {
   form.setAttribute('aria-busy', String(busy));
 }
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
+/**
+ * Puts the remembered picks into the form, so a failed try only needs the
+ * part that went wrong fixed.
+ * @param {{username: string, avatarId: string}} picks
+ */
+function fillForm({username, avatarId}) {
+  form.elements.username.value = username;
+  const avatar = form.querySelector(
+    `input[name="avatar"][value="${avatarId}"]`,
+  );
+  if (avatar) avatar.checked = true;
+}
+
+/**
+ * Creates the profile and goes to My Shelf, or shows why it couldn't.
+ * @param {string} username Already lowercased.
+ * @param {string} avatarId One of AVATAR_IDS.
+ */
+async function createProfile(username, avatarId) {
   showError(errorElement, '');
-
-  const formData = new FormData(form);
-  const username = (formData.get('username') || '').trim().toLowerCase();
-  const avatarId = formData.get('avatar');
-
   const formError = checkUsername(username) || checkAvatarId(avatarId);
   if (formError) {
     showError(errorElement, formError);
@@ -83,10 +90,36 @@ form.addEventListener('submit', async (event) => {
       return;
     }
   }
+  clearPendingProfile();
   location.replace(HOME_PAGE);
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const formData = new FormData(form);
+  const username = (formData.get('username') || '').trim().toLowerCase();
+  createProfile(username, formData.get('avatar'));
 });
 
 logoutButton.addEventListener('click', () => {
   logoutButton.disabled = true;
   logout();
 });
+
+// Start: signed-out visitors go to log in; unverified emails go to verify
+// first; users who already have a profile go to My Shelf. Everyone else
+// sees the form, and it's sent right away if the picks were remembered.
+const user = await requireSignedInUser();
+if (user && !user.emailVerified) {
+  location.replace(VERIFY_EMAIL_PAGE);
+} else if (user && (await hasProfile(user.uid))) {
+  clearPendingProfile();
+  location.replace(HOME_PAGE);
+} else if (user) {
+  document.documentElement.removeAttribute('data-auth');
+  const picks = loadPendingProfile(user.uid);
+  if (picks) {
+    fillForm(picks);
+    createProfile(picks.username, picks.avatarId);
+  }
+}

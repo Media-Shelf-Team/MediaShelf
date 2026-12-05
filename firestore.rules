@@ -6,8 +6,11 @@ service cloud.firestore {
     // ----------------------------------------
     // ----------- Helper Functions -----------
     // ----------------------------------------
+    // Signed in with a verified email. Unverified accounts (a mistyped or
+    // made-up email) can't read or change anything.
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.email_verified == true;
     }
 
     function isOwner(userId) {

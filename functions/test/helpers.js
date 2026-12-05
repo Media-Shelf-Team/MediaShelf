@@ -47,7 +47,19 @@ async function clearFirestore() {
  * @return {Promise<*>} What the function returns.
  */
 async function callAs(fn, uid, data) {
-  return fn.run({auth: {uid: uid}, data: data});
+  return fn.run({auth: {uid: uid, token: {email_verified: true}}, data: data});
+}
+
+/**
+ * Calls a callable function as a signed-in user who hasn't verified their
+ * email yet.
+ * @param {Object} fn The exported function.
+ * @param {string} uid The user's ID.
+ * @param {*} data What the app would send.
+ * @return {Promise<*>} What the function returns.
+ */
+async function callAsUnverified(fn, uid, data) {
+  return fn.run({auth: {uid: uid, token: {email_verified: false}}, data: data});
 }
 
 /**
@@ -137,6 +149,7 @@ module.exports = {
   db,
   clearFirestore,
   callAs,
+  callAsUnverified,
   callSignedOut,
   hasError,
   seedProfile,

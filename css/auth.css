@@ -115,10 +115,32 @@ textarea.field-input {
   margin-top: 4px;
 }
 
+/* "Keep me signed in" on the login page. */
+.auth-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.auth-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary-color);
+  cursor: pointer;
+}
+
 .auth-form__actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* A button that sits on the left of the row, apart from the others. */
+.auth-form__action--start {
+  margin-right: auto;
 }
 
 .auth-link {

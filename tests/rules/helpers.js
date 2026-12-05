@@ -83,13 +83,17 @@ export function utcDay(offsetDays) {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+// Login token claims for a user who clicked the link in the verification
+// email. The rules refuse users without it (see isSignedIn).
+export const VERIFIED = {email_verified: true};
+
 /**
  * Returns a database connection signed in as Alice (public profile).
  * @param {RulesTestEnvironment} testEnv The test environment.
  * @return {Firestore} Alice's database connection.
  */
 export function aliceDb(testEnv) {
-  return testEnv.authenticatedContext('alice').firestore();
+  return testEnv.authenticatedContext('alice', VERIFIED).firestore();
 }
 
 /**
@@ -98,7 +102,7 @@ export function aliceDb(testEnv) {
  * @return {Firestore} Bob's database connection.
  */
 export function bobDb(testEnv) {
-  return testEnv.authenticatedContext('bob').firestore();
+  return testEnv.authenticatedContext('bob', VERIFIED).firestore();
 }
 
 /**
@@ -107,7 +111,17 @@ export function bobDb(testEnv) {
  * @return {Firestore} Carol's database connection.
  */
 export function carolDb(testEnv) {
-  return testEnv.authenticatedContext('carol').firestore();
+  return testEnv.authenticatedContext('carol', VERIFIED).firestore();
+}
+
+/**
+ * Returns a database connection signed in as Alice before she verified her
+ * email.
+ * @param {RulesTestEnvironment} testEnv The test environment.
+ * @return {Firestore} Unverified Alice's database connection.
+ */
+export function unverifiedAliceDb(testEnv) {
+  return testEnv.authenticatedContext('alice').firestore();
 }
 
 /**

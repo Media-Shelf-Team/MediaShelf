@@ -7,7 +7,7 @@ Media Shelf is a web app for logging movies, TV shows, books, video games, and m
 ### Done
 
 - [x] Firebase setup (`.firebaserc`, `firebase.json`, `js/firebase-config.js`), using the local emulators on localhost, and App Check (see [App Check](#app-check)).
-- [x] Pages: `index`, `login`, `signup`, `finish-signup`, `forgot-password`, `main-page` (My Shelf) and `about`, all sharing `css/theme.css` (see [Styles](#styles)).
+- [x] Pages: `index`, `login`, `signup`, `verify-email`, `finish-signup`, `forgot-password`, `main-page` (My Shelf) and `about`, all sharing `css/theme.css` (see [Styles](#styles)).
 - [x] Accounts: sign-up, log-in, log-out, password reset, change password and delete account (see [Authentication](#authentication)).
 - [x] My Shelf: the profile and stats, the shelf (category chips, search, sort, rating filter, grid or list, Load more), the Log Media modal, the log details modal (view, edit, delete) and the Settings modal (Profile, Privacy, Security). See [My Shelf](#my-shelf).
 - [x] Cloud Functions: `createUserProfile`, `searchMedia`, `addMediaEntry` and `onUserDeleted`, with tests (see [Cloud Functions](#cloud-functions)).
@@ -240,19 +240,21 @@ The test users are Alice (public profile), Carol (private profile), Bob (no prof
 
 ## Authentication
 
-- **Sign-up:** usernames are 3–30 letters, numbers, or underscores (saved in lowercase); passwords are at least 8 characters and must match. After the Auth account is created, `signup.js` calls `createUserProfile` with the username and picked avatar. If that fails (for example, the username is taken), the new Auth account is deleted so the user can fix the form and reuse the same email.
-- **Finish sign-up:** if sign-up couldn't clean up after a failed `createUserProfile`, the user has an account but no profile. My Shelf sends them to `finish-signup.html` to pick a username and avatar, or log out.
+- **Sign-up:** usernames are 3–30 letters, numbers, or underscores (saved in lowercase); passwords are at least 8 characters and must match. `signup.js` creates only the Auth account, remembers the username and avatar in the browser (`pendingProfile.js`), and goes to `verify-email.html`.
+- **Email verification:** every Cloud Function and every Firestore rule requires a verified email (`email_verified` in the login token), so an account with a made-up email can't do anything. `verify-email.html` sends the link and checks it; "Start over" (right after sign-up only) deletes the unverified account so a mistyped email isn't left in use. Existing accounts verify once on their next login.
+- **Finish sign-up:** once the email is verified, `verify-email.html` creates the profile with the remembered username and avatar and opens My Shelf. Only if that fails (for example, the username was taken in the meantime), or nothing was remembered, does `finish-signup.html` open so the user can pick them, or log out.
 - **Change password and delete account** (Settings > Security) ask for the current password first (Firebase requires a recent sign-in). Deleting the account triggers `onUserDeleted`, which removes everything else.
+- **Keep me signed in:** unticked (the default), the login lasts only until the browser closes (Firebase `browserSessionPersistence`); ticked, until Log out. Sign-up is always the short kind. The header's "signed in" note (`signedInFlag.js`) follows the same choice (sessionStorage or localStorage).
 - **Login errors don't reveal accounts.** Wrong passwords and unknown emails show the same message, and so does the reset page.
 - **Redirects use `location.replace()`,** so Back doesn't return to a page you just left.
 
 **Adding a signed-in page:**
 
 1. Add `data-auth="pending"` to the `<html>` tag (and link `css/theme.css`, like every page). This hides the page until the user is confirmed.
-2. Load the guard before `</body>`: `<script type="module" src="js/auth/signedInPage.js"></script>`. It sends signed-out visitors to log in, and users with no profile to `finish-signup.html`. Page scripts that need the user import `signedInUser` from it (see `js/frontend/shelfData.js`).
+2. Load the guard before `</body>`: `<script type="module" src="js/auth/signedInPage.js"></script>`. It sends signed-out visitors to log in, unverified emails to `verify-email.html`, and users with no profile to `finish-signup.html`. Page scripts that need the user import `signedInUser` from it (see `js/frontend/shelfData.js`).
 3. For a Log Out button, use `<button class="logout-button" type="button">Log Out</button>`.
 
-**Testing auth locally:** accounts go to the Auth emulator and are deleted when it stops. The emulator doesn't send emails; the password reset link is printed in the `firebase emulators:start` terminal.
+**Testing auth locally:** accounts go to the Auth emulator and are deleted when it stops. The emulator doesn't send emails; the password reset and email verification links are printed in the `firebase emulators:start` terminal. Open the verification link, then click **I've verified my email**.
 
 ## Styles
 
@@ -307,7 +309,7 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 
 | File                                  | What it does                                                                              |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `js/auth/signedInPage.js`             | The guard: sends signed-out users to log in, and users with no profile to finish sign-up. |
+| `js/auth/signedInPage.js`             | Guard: sends signed-out users to log in, unverified ones to verify, no profile to finish. |
 | `js/frontend/viewedShelf.js`          | Whose shelf this is: yours, or someone else's with `main-page.html?u=<uid>` (read-only).  |
 | `js/frontend/headerProfile.js`        | The header avatar and menu (always the signed-in user).                                   |
 | `js/frontend/shelfData.js`            | The profile card and the Logged / This month stats.                                       |
