@@ -113,16 +113,18 @@
   display: block;
   width: 76px;
   height: 76px;
-  border: 3px solid transparent;
+  border: 3px solid var(--lm-accent);
   border-radius: 50%;
   background: var(--lm-empty);
-  box-shadow: 0 0 0 1px var(--lm-line);
   object-fit: cover;
 }
 
+/* Every avatar has the theme ring; the picked one gets a second ring
+   outside it, with a gap. */
 .settings-modal__avatar input:checked + img {
-  border-color: var(--lm-bg);
-  box-shadow: 0 0 0 3px var(--lm-accent);
+  box-shadow:
+    0 0 0 3px var(--lm-bg),
+    0 0 0 6px var(--lm-ink);
 }
 
 .settings-modal__avatar input:focus-visible + img {

@@ -51,14 +51,15 @@
           </button>
 
           <div class="user-menu__panel" id="user-menu-panel" hidden>
-            <div class="user-menu__header">
+            <!-- The profile row links to your own shelf. -->
+            <a class="user-menu__header" href="main-page.html">
               <img class="user-menu__avatar" alt="" />
               <div>
                 <!-- Filled in by js/frontend/shelfData.js -->
                 <p class="user-menu__name"></p>
                 <p class="user-menu__handle"></p>
               </div>
-            </div>
+            </a>
             <hr class="user-menu__rule" />
             <button
               type="button"
@@ -184,10 +185,9 @@
       </section>
 
       <!-- SIDEBAR: right of the shelf; above it on small screens.
-           Filled in by js/frontend/friendsSidebar.js. Each card is its own
-           section, so more cards (Favorites, Shelf breakdown) can be added
-           between Friend requests and Friends. -->
-      <aside class="sidebar" aria-label="Friends">
+           Friend requests and Friends: js/frontend/friendsSidebar.js.
+           Favorites and Shelf breakdown: js/frontend/shelfSidebar.js. -->
+      <aside class="sidebar" aria-label="Friends and shelf summary">
         <section
           class="side-card"
           id="requests-card"
@@ -202,7 +202,26 @@
           <p class="status-line" id="requests-status" role="status" hidden></p>
         </section>
 
-        <section class="side-card" aria-labelledby="friends-title">
+        <section class="side-card" aria-labelledby="favorites-title">
+          <h2 class="side-card__title" id="favorites-title">Favorites</h2>
+          <ul class="favorite-grid" id="favorites-list" hidden></ul>
+          <p class="side-card__empty" id="favorites-empty" hidden>
+            Tap the heart on a log to add it here.
+          </p>
+          <p class="status-line" id="favorites-status" role="status" hidden></p>
+        </section>
+
+        <section class="side-card" aria-labelledby="breakdown-title">
+          <h2 class="side-card__title" id="breakdown-title">Shelf breakdown</h2>
+          <ul class="breakdown" id="breakdown-list"></ul>
+          <p class="status-line" id="breakdown-status" role="status" hidden></p>
+        </section>
+
+        <section
+          class="side-card"
+          id="friends-card"
+          aria-labelledby="friends-title"
+        >
           <h2 class="side-card__title" id="friends-title">
             Friends
             <span class="side-card__count" id="friends-count"></span>
@@ -282,27 +301,187 @@
             placeholder="Search my shelf..."
             aria-label="Search my shelf"
           />
-          <select
-            id="shelf-sort"
-            class="control control--select"
-            aria-label="Sort by"
-          >
-            <option value="date">Sort: Date logged</option>
-            <option value="title">Sort: Title</option>
-            <option value="rating">Sort: Rating</option>
-          </select>
-          <!-- Values are the lowest rating to show (0 = any). -->
-          <select
-            id="shelf-rating"
-            class="control control--select"
-            aria-label="Filter by rating"
-          >
-            <option value="0">Rating: Any</option>
-            <option value="5">5 stars</option>
-            <option value="4">4+ stars</option>
-            <option value="3">3+ stars</option>
-          </select>
-
+          <!-- Sort: a button that opens a small menu of three choices
+               (js/frontend/popover.js opens and closes it; shelf.js sorts
+               and updates the button's text). -->
+          <div class="popover" id="shelf-sort-menu">
+            <button
+              type="button"
+              class="control popover__toggle"
+              aria-expanded="false"
+              aria-controls="shelf-sort-panel"
+            >
+              <span id="shelf-sort-label">Sort: Date logged</span>
+              <span class="popover__slot">
+                <svg viewBox="0 0 10 6" aria-hidden="true">
+                  <path d="M1 1l4 4 4-4" />
+                </svg>
+              </span>
+            </button>
+            <form
+              class="popover__panel sort-menu"
+              id="shelf-sort-panel"
+              aria-label="Sort by"
+              hidden
+            >
+              <label class="sort-menu__option">
+                <input type="radio" name="sort" value="date" checked />
+                <span>Date logged</span>
+              </label>
+              <label class="sort-menu__option">
+                <input type="radio" name="sort" value="title" />
+                <span>Title</span>
+              </label>
+              <label class="sort-menu__option">
+                <input type="radio" name="sort" value="rating" />
+                <span>Rating</span>
+              </label>
+            </form>
+          </div>
+          <!-- Filters: Favorites, Rating stars and Status pills in a panel
+               that floats below the button (js/frontend/popover.js
+               opens and closes it; shelf.js does Clear filters and the
+               count). -->
+          <div class="popover" id="shelf-filters">
+            <button
+              type="button"
+              class="control popover__toggle"
+              aria-expanded="false"
+              aria-controls="shelf-filters-panel"
+            >
+              Filters
+              <!-- One fixed-size slot: the arrow, or the count ("3") in
+                   its place when filters are on, so the button never
+                   changes size. -->
+              <span class="popover__slot">
+                <svg viewBox="0 0 10 6" aria-hidden="true">
+                  <path d="M1 1l4 4 4-4" />
+                </svg>
+                <span
+                  class="filters__count"
+                  id="shelf-filters-count"
+                  hidden
+                ></span>
+              </span>
+            </button>
+            <div
+              class="popover__panel filters__panel"
+              id="shelf-filters-panel"
+              hidden
+            >
+              <!-- On/off: only favorited logs. -->
+              <button
+                type="button"
+                id="shelf-favorites-filter"
+                class="control control--toggle"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 20.5s-7.6-4.6-9.4-9.3C1.3 7.9 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.8 3.4 4.5 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"
+                  />
+                </svg>
+                Favorites
+              </button>
+              <!-- Same pickers as a log (css/modal.css). Picking 4 stars
+                   shows only 4-star logs; clicking the picked star again clears
+                   it (stars.js). Status values match LOG_STATUS in
+                   js/constants.js. -->
+              <form class="filters__form" id="shelf-filters-form">
+                <fieldset class="filters__group">
+                  <legend class="log-label">
+                    Rating
+                    <span class="filters__hint" id="shelf-rating-hint"
+                      >Any</span
+                    >
+                  </legend>
+                  <div class="log-stars">
+                    <input
+                      type="radio"
+                      name="rating"
+                      id="filter-star-1"
+                      value="1"
+                    />
+                    <label for="filter-star-1"
+                      ><span aria-hidden="true">&#9733;</span
+                      ><span class="log-sr">1 star</span></label
+                    >
+                    <input
+                      type="radio"
+                      name="rating"
+                      id="filter-star-2"
+                      value="2"
+                    />
+                    <label for="filter-star-2"
+                      ><span aria-hidden="true">&#9733;</span
+                      ><span class="log-sr">2 stars</span></label
+                    >
+                    <input
+                      type="radio"
+                      name="rating"
+                      id="filter-star-3"
+                      value="3"
+                    />
+                    <label for="filter-star-3"
+                      ><span aria-hidden="true">&#9733;</span
+                      ><span class="log-sr">3 stars</span></label
+                    >
+                    <input
+                      type="radio"
+                      name="rating"
+                      id="filter-star-4"
+                      value="4"
+                    />
+                    <label for="filter-star-4"
+                      ><span aria-hidden="true">&#9733;</span
+                      ><span class="log-sr">4 stars</span></label
+                    >
+                    <input
+                      type="radio"
+                      name="rating"
+                      id="filter-star-5"
+                      value="5"
+                    />
+                    <label for="filter-star-5"
+                      ><span aria-hidden="true">&#9733;</span
+                      ><span class="log-sr">5 stars</span></label
+                    >
+                  </div>
+                </fieldset>
+                <fieldset class="filters__group">
+                  <legend class="log-label">Status</legend>
+                  <!-- Pick one (click it again to unpick); none picked means
+                       any status. Checkboxes so a pick can be undone;
+                       shelf.js unchecks the others. -->
+                  <div class="filters__statuses">
+                    <label class="log-pill">
+                      <input type="checkbox" name="status" value="completed" />
+                      <span>Completed</span>
+                    </label>
+                    <label class="log-pill">
+                      <input
+                        type="checkbox"
+                        name="status"
+                        value="in_progress"
+                      />
+                      <span>In progress</span>
+                    </label>
+                    <label class="log-pill">
+                      <input type="checkbox" name="status" value="planned" />
+                      <span>Planned</span>
+                    </label>
+                  </div>
+                </fieldset>
+              </form>
+              <button
+                type="button"
+                class="filters__clear"
+                id="shelf-filters-clear"
+              >
+                Clear filters
+              </button>
+            </div>
+          </div>
           <div class="view-toggle">
             <button
               type="button"
@@ -480,17 +659,35 @@
               </div>
             </fieldset>
 
-            <!-- The day it was watched/read/played. logModal.js sets it to
-                 today and stops future days (max). -->
+            <!-- The day it was watched/read/played: a button that opens our
+                 calendar (js/frontend/datePicker.js); the value is in the
+                 hidden input. logModal.js starts it on today and stops
+                 future days. -->
             <div class="log-field">
               <label class="log-label" for="log-date">Date</label>
-              <input
-                class="log-input"
-                id="log-date"
-                name="date"
-                type="date"
-                required
-              />
+              <div class="popover date-picker">
+                <input type="hidden" id="log-date-value" name="date" />
+                <button
+                  type="button"
+                  class="log-input popover__toggle date-picker__toggle"
+                  id="log-date"
+                  aria-expanded="false"
+                  aria-controls="log-date-panel"
+                >
+                  <span class="date-picker__text"></span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+                    <path d="M3.5 10h17M8 3v4M16 3v4" />
+                  </svg>
+                </button>
+                <div
+                  class="popover__panel date-picker__panel"
+                  id="log-date-panel"
+                  role="group"
+                  aria-label="Choose a date"
+                  hidden
+                ></div>
+              </div>
             </div>
           </div>
 
@@ -571,7 +768,7 @@
 
     <!-- LOG DETAILS MODAL: opened by clicking a card on the shelf
          (js/frontend/editModal.js). Uses the Log Media modal's styles.
-         It opens in view mode (fields disabled); Edit turns them on. -->
+         It opens in view mode (plain-text details); Edit shows the form. -->
     <dialog
       class="log-modal edit-modal"
       id="edit-modal"
@@ -583,6 +780,21 @@
             <h2 class="log-modal__title" id="edit-modal-title"></h2>
             <p class="edit-modal__subtitle"></p>
           </div>
+          <!-- Favorite toggle: saves right away (editModal.js). Hidden on
+               someone else's shelf. aria-pressed is true for a favorite. -->
+          <button
+            type="button"
+            class="edit-modal__favorite"
+            aria-label="Favorite"
+            aria-pressed="false"
+            data-edit-favorite
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 20.5s-7.6-4.6-9.4-9.3C1.3 7.9 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.8 3.4 4.5 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"
+              />
+            </svg>
+          </button>
           <button
             type="button"
             class="log-modal__close"
@@ -601,8 +813,32 @@
                none. -->
           <span class="cover edit-modal__cover" aria-hidden="true"></span>
 
-          <!-- Disabled in view mode, so the values show but can't change. -->
-          <fieldset class="edit-modal__fields" disabled>
+          <!-- View mode: the log's details as plain text, filled in by
+               editModal.js. The form below only shows in edit mode. -->
+          <dl class="edit-modal__details">
+            <div class="edit-modal__detail">
+              <dt class="log-label">Status</dt>
+              <dd class="edit-modal__value" id="edit-view-status"></dd>
+            </div>
+            <div class="edit-modal__detail">
+              <dt class="log-label">Date</dt>
+              <dd class="edit-modal__value" id="edit-view-date"></dd>
+            </div>
+            <div class="edit-modal__detail">
+              <dt class="log-label">Rating</dt>
+              <dd class="edit-modal__value" id="edit-view-rating"></dd>
+            </div>
+            <div class="edit-modal__detail" id="edit-view-notes-row">
+              <dt class="log-label">Notes</dt>
+              <dd
+                class="edit-modal__value edit-modal__notes"
+                id="edit-view-notes"
+              ></dd>
+            </div>
+          </dl>
+
+          <!-- Edit mode only. -->
+          <fieldset class="edit-modal__fields" hidden>
             <div class="log-row">
               <!-- Values match LOG_STATUS in js/constants.js. -->
               <fieldset class="log-field">
@@ -628,16 +864,34 @@
                 </div>
               </fieldset>
 
-              <!-- The day it was watched/read/played. editModal.js stops future days (max). -->
+              <!-- The day it was watched/read/played: a calendar button
+                   (js/frontend/datePicker.js); the value is in the hidden
+                   input. editModal.js stops future days. -->
               <div class="log-field">
                 <label class="log-label" for="edit-date">Date</label>
-                <input
-                  class="log-input"
-                  id="edit-date"
-                  name="date"
-                  type="date"
-                  required
-                />
+                <div class="popover date-picker">
+                  <input type="hidden" id="edit-date-value" name="date" />
+                  <button
+                    type="button"
+                    class="log-input popover__toggle date-picker__toggle"
+                    id="edit-date"
+                    aria-expanded="false"
+                    aria-controls="edit-date-panel"
+                  >
+                    <span class="date-picker__text"></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+                      <path d="M3.5 10h17M8 3v4M16 3v4" />
+                    </svg>
+                  </button>
+                  <div
+                    class="popover__panel date-picker__panel"
+                    id="edit-date-panel"
+                    role="group"
+                    aria-label="Choose a date"
+                    hidden
+                  ></div>
+                </div>
               </div>
             </div>
 
@@ -1225,6 +1479,7 @@
     <script type="module" src="js/frontend/headerProfile.js"></script>
     <script type="module" src="js/frontend/shelfData.js"></script>
     <script type="module" src="js/frontend/friendsSidebar.js"></script>
+    <script type="module" src="js/frontend/shelfSidebar.js"></script>
     <!-- shelf.js also loads editModal.js -->
     <script type="module" src="js/frontend/shelf.js"></script>
     <script type="module" src="js/frontend/themePicker.js"></script>

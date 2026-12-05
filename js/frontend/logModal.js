@@ -8,7 +8,7 @@
 // "Can't find it? Add manually" is hidden for the MVP (see main-page.html):
 // addMediaEntry only accepts titles from a search, so manual entry needs a
 // new Cloud Function first. The code for it below is kept for later.
-import {SHELF_CHANGED_EVENT} from '../constants.js';
+import {CATEGORIES, SHELF_CHANGED_EVENT} from '../constants.js';
 import {todayLocal} from '../media/validate.js';
 import {createSearch} from '../media/search.js';
 import {
@@ -20,11 +20,13 @@ import {
 } from '../media/entries.js';
 import {createStatusLine} from './display.js';
 import {makeStarsClearable} from './stars.js';
+import {createDatePicker} from './datePicker.js';
+import {closeOnOutsideClick} from './dialogs.js';
 
 const modal = document.getElementById('log-modal');
 const form = modal.querySelector('.log-modal__form');
 const titleInput = modal.querySelector('#log-title');
-const dateInput = modal.querySelector('#log-date');
+const datePicker = createDatePicker(modal.querySelector('#log-date-value'));
 const manualButton = modal.querySelector('.log-modal__manual');
 const saveButton = modal.querySelector('.log-modal__btn--save');
 const saveLabel = saveButton.textContent;
@@ -102,25 +104,36 @@ function resetForm() {
   search.clear();
   saveStatus.clear();
   setManual(false);
-  dateInput.value = today;
-  dateInput.max = today;
+  datePicker.setDate(today, today); // no future days
 }
 
-/** Resets the form and opens the modal. */
-function openModal() {
+/**
+ * Resets the form and opens the modal.
+ * @param {string=} category The type to start on (e.g. 'music'). Left out
+ *     or unknown, it starts on the first type (Film).
+ */
+function openModal(category) {
   resetForm();
+  if (Object.values(CATEGORIES).includes(category)) {
+    form.querySelector(`input[name="type"][value="${category}"]`).checked =
+      true;
+    updateType();
+  }
   modal.showModal();
 }
 
-// Any element with data-open-log opens the modal.
+// Any element with data-open-log opens the modal. data-open-log="music"
+// opens it on Music (the empty shelf's button uses this).
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-open-log]')) openModal();
+  const opener = e.target.closest('[data-open-log]');
+  if (opener) openModal(opener.dataset.openLog);
 });
 
-// The X and Cancel buttons close it.
+// The X and Cancel buttons close it, and so does a click outside it.
 modal.addEventListener('click', (e) => {
   if (e.target.closest('[data-log-close]')) modal.close();
 });
+closeOnOutsideClick(modal, () => modal.close());
 
 // ---------------------------------------------------------------------------
 // Saving

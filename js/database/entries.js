@@ -7,10 +7,11 @@
 // - Every query needs limit() of MAX_QUERY_LIMIT (100) or less, or it is
 //   denied with "Missing or insufficient permissions". listEntries and
 //   countEntries always set one.
-// - Filtering by category while sorting by date uses the composite index
-//   (category + date) in firestore.indexes.json.
-// - Updates may only touch status, rating, date and notes, and all four
-//   must stay valid. Check them with js/media/validate.js first.
+// - Filtering by category (or favorite) while sorting by date uses the
+//   composite indexes (category + date, favorite + date) in
+//   firestore.indexes.json.
+// - Updates may only touch status, rating, date, notes and favorite, and
+//   they must stay valid. Check them with js/media/validate.js first.
 import {
   collection,
   deleteDoc,
@@ -28,7 +29,7 @@ import {db} from '../firebase-config.js';
 import {MAX_QUERY_LIMIT} from '../constants.js';
 
 // The only log fields the owner may change.
-const EDITABLE_FIELDS = ['status', 'rating', 'date', 'notes'];
+const EDITABLE_FIELDS = ['status', 'rating', 'date', 'notes', 'favorite'];
 
 // Logs per page when the caller doesn't say.
 const DEFAULT_PAGE_SIZE = 24;
@@ -129,12 +130,32 @@ export async function countEntries(uid, options = {}) {
 }
 
 /**
- * Changes any of a log's status, rating, date and notes. Fields left out
- * keep their current value; any other field is ignored.
+ * A user's newest favorite logs (favorite: true), newest date first.
+ * @param {string} uid The shelf owner's ID.
+ * @param {number} count How many, 1-100.
+ * @return {Promise<Array<Object>>} Each is the log's data plus its `id`.
+ */
+export async function listFavorites(uid, count) {
+  checkPageSize(count);
+  const snap = await getDocs(
+    query(
+      entriesRef(uid),
+      where('favorite', '==', true),
+      orderBy('date', 'desc'),
+      limit(count),
+    ),
+  );
+  return snap.docs.map((d) => ({id: d.id, ...d.data()}));
+}
+
+/**
+ * Changes any of a log's status, rating, date, notes and favorite. Fields
+ * left out keep their current value; any other field is ignored.
  * @param {string} uid The signed-in user's ID.
  * @param {string} entryId The log's ID, e.g. 'movie_603'.
  * @param {{status: (string|undefined), rating: (?number|undefined),
- *     date: (string|undefined), notes: (string|undefined)}} changes
+ *     date: (string|undefined), notes: (string|undefined),
+ *     favorite: (boolean|undefined)}} changes
  * @return {Promise<void>}
  */
 export function updateEntry(uid, entryId, changes) {

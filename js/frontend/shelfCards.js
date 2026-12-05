@@ -3,6 +3,8 @@
 // innerHTML, because titles and creators come from outside APIs.
 import {MAX_RATING} from '../constants.js';
 import {categoryLabel, setCover, statusLabel} from './display.js';
+import {parseLogDate} from '../media/validate.js';
+import {createHeartIcon, favoriteTitle} from './favorite.js';
 
 /**
  * Makes an element with a class and (optionally) text.
@@ -16,18 +18,6 @@ function make(tag, className, text) {
   el.className = className;
   if (text !== undefined) el.textContent = text;
   return el;
-}
-
-/**
- * Turns a log date ('2026-10-21') into a local Date at midnight. Reading
- * the parts by hand avoids new Date('2026-10-21'), which means UTC and can
- * show the day before.
- * @param {string} date 'YYYY-MM-DD'
- * @return {Date}
- */
-function parseLogDate(date) {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day);
 }
 
 /**
@@ -91,9 +81,14 @@ function addCoverGlow(cover, url) {
  * One log as a card (or a row, in list view).
  * @param {Object} entry A log from listEntries(): {id, category, title,
  *     creator, coverImageUrl, status, rating, date, ...}.
+ * @param {{heart: (string|undefined)}=} options
+ *     heart  'button' on your own shelf: a heart on every card that
+ *            marks a favorite. 'badge' on someone else's shelf: a filled
+ *            heart on their favorites only, just for show. Leave out for
+ *            no heart.
  * @return {HTMLLIElement}
  */
-export function buildCard(entry) {
+export function buildCard(entry, {heart = ''} = {}) {
   const item = make('li', 'media-item');
   item.dataset.entryId = entry.id;
 
@@ -130,7 +125,43 @@ export function buildCard(entry) {
   body.append(status);
 
   item.append(cover, body);
+  if (heart === 'button') item.append(buildFavoriteButton(entry));
+  if (heart === 'badge' && entry.favorite) item.append(buildFavoriteBadge());
   return item;
+}
+
+/**
+ * The heart in a card's top-right corner. shelf.js saves the click; CSS
+ * shows it on hover, and always once it's a favorite.
+ * @param {Object} entry The log.
+ * @return {HTMLButtonElement}
+ */
+function buildFavoriteButton(entry) {
+  const isFavorite = Boolean(entry.favorite);
+  const button = make('button', 'media-item__favorite');
+  button.type = 'button';
+  button.title = favoriteTitle(isFavorite);
+  button.setAttribute('aria-label', `Favorite: ${entry.title}`);
+  button.setAttribute('aria-pressed', String(isFavorite));
+  button.append(createHeartIcon());
+  return button;
+}
+
+/**
+ * A filled heart on someone else's favorite, in the same spot as the
+ * button but not clickable (clicks go through to the card).
+ * @return {HTMLSpanElement}
+ */
+function buildFavoriteBadge() {
+  const badge = make(
+    'span',
+    'media-item__favorite media-item__favorite--badge',
+  );
+  badge.setAttribute('role', 'img');
+  badge.setAttribute('aria-label', 'Favorite');
+  badge.title = 'Favorite';
+  badge.append(createHeartIcon());
+  return badge;
 }
 
 /**
@@ -138,18 +169,43 @@ export function buildCard(entry) {
  * @param {string} id A unique id for the heading.
  * @param {string} title The heading text.
  * @param {Array<Object>} entries The logs in this section, in order.
+ * @param {{card: (Object|undefined), rating: (string|undefined),
+ *     status: (string|undefined), favorites: (boolean|undefined)}=} options
+ *     card       passed to buildCard() for each log.
+ *     rating     a rating filter in use, as its label ('4 stars'),
+ *     status     a status filter in use ('completed', ...) and
+ *     favorites  whether the Favorites filter is on: shown as pills at
+ *                the right end of the heading.
  * @return {HTMLElement}
  */
-export function buildSection(id, title, entries) {
+export function buildSection(
+  id,
+  title,
+  entries,
+  {card = {}, rating = '', status = '', favorites = false} = {},
+) {
   const section = make('section', 'month');
   section.setAttribute('aria-labelledby', id);
 
   const heading = make('h2', 'month__title', title);
   heading.id = id;
   heading.append(' ', make('span', 'month__count', `${entries.length} logged`));
+  const pills = make('span', 'month__filters');
+  if (rating) pills.append(make('span', 'month__filter', rating));
+  if (status) {
+    const pill = make('span', 'month__filter', statusLabel(status));
+    pill.dataset.status = status;
+    pills.append(pill);
+  }
+  if (favorites) {
+    pills.append(
+      make('span', 'month__filter month__filter--favorite', 'Favorites'),
+    );
+  }
+  if (pills.childElementCount > 0) heading.append(pills);
 
   const list = make('ul', 'media-grid');
-  list.append(...entries.map(buildCard));
+  list.append(...entries.map((entry) => buildCard(entry, card)));
 
   section.append(heading, list);
   return section;
@@ -159,16 +215,19 @@ export function buildSection(id, title, entries) {
  * The message shown when there's nothing to list.
  * @param {string} message e.g. "Your shelf is empty. Log something!"
  * @param {boolean} withLogButton Whether to add a "+ Log Media" button.
+ * @param {string=} category The category the button should open Log Media
+ *     on (e.g. 'music'); leave out for the default (Film).
  * @return {HTMLElement}
  */
-export function buildEmptyState(message, withLogButton) {
+export function buildEmptyState(message, withLogButton, category = '') {
   const box = make('div', 'shelf__empty');
   box.append(make('p', 'shelf__empty-text', message));
   if (withLogButton) {
-    // logModal.js opens the Log Media modal for any [data-open-log].
+    // logModal.js opens the Log Media modal for any [data-open-log], on
+    // the type named in it (if any).
     const button = make('button', 'btn btn--primary', '+ Log Media');
     button.type = 'button';
-    button.dataset.openLog = '';
+    button.dataset.openLog = category;
     box.append(button);
   }
   return box;

@@ -90,8 +90,19 @@
    (users/{uid}.accentColor). Red is the default above. Each color keeps
    its fill readable with its text (contrast 4.4 or more, red is 4.0), and
    has its own text shade for light and dark mode. Hovers are a darker
-   shade in both modes. These come after the dark block so they win. */
-:root[data-accent='yellow'] {
+   shade in both modes. These come after the dark block so they win.
+
+   Any other element can carry its own data-accent too, e.g. a friend's
+   avatar shows their theme color while the page shows yours. */
+/* Red's other colors are set on :root above. */
+[data-accent='red'] {
+  --primary-color: #e93d45;
+  --banner-stripe-a: #e8333f;
+  --banner-stripe-b: #ef4c58;
+}
+
+:root[data-accent='yellow'],
+[data-accent='yellow'] {
   --primary-color: #e3b04b;
   --tertiary-color: #d9a441;
   --on-primary-color: #15282f; /* white on yellow is unreadable */
@@ -100,7 +111,8 @@
   --banner-stripe-b: #e3b04b;
 }
 
-:root[data-accent='blue'] {
+:root[data-accent='blue'],
+[data-accent='blue'] {
   --primary-color: #4a6cc2;
   --tertiary-color: #3b5ba5;
   --accent-text-color: #3b5ba5;
@@ -108,7 +120,8 @@
   --banner-stripe-b: #5277cf;
 }
 
-:root[data-accent='green'] {
+:root[data-accent='green'],
+[data-accent='green'] {
   --primary-color: #2f7d5b;
   --tertiary-color: #2e6f50;
   --accent-text-color: #2f7d5b;
@@ -116,7 +129,8 @@
   --banner-stripe-b: #378a65;
 }
 
-:root[data-accent='orange'] {
+:root[data-accent='orange'],
+[data-accent='orange'] {
   --primary-color: #c8552a;
   --tertiary-color: #a84622;
   --accent-text-color: #c8552a;
@@ -125,19 +139,23 @@
 }
 
 /* Lighter text shades so theme-colored text stays readable on dark. */
-:root[data-theme='dark'][data-accent='yellow'] {
+:root[data-theme='dark'][data-accent='yellow'],
+:root[data-theme='dark'] [data-accent='yellow'] {
   --accent-text-color: #e3b04b;
 }
 
-:root[data-theme='dark'][data-accent='blue'] {
+:root[data-theme='dark'][data-accent='blue'],
+:root[data-theme='dark'] [data-accent='blue'] {
   --accent-text-color: #7d9ae6;
 }
 
-:root[data-theme='dark'][data-accent='green'] {
+:root[data-theme='dark'][data-accent='green'],
+:root[data-theme='dark'] [data-accent='green'] {
   --accent-text-color: #4fae84;
 }
 
-:root[data-theme='dark'][data-accent='orange'] {
+:root[data-theme='dark'][data-accent='orange'],
+:root[data-theme='dark'] [data-accent='orange'] {
   --accent-text-color: #f08a4b;
 }
 
@@ -276,7 +294,27 @@ button {
 
 /* ---------- Header ---------- */
 .site-header {
+  /* Stays at the top while the page scrolls; the page slides under it. */
+  position: sticky;
+  top: 0;
+  z-index: 50;
   border-bottom: 1px solid var(--secondary-color);
+  background: var(--secondary-color);
+}
+
+/* A soft fade below the header, so content fades out as it scrolls under
+   instead of being cut off at a hard line. It's outside the header's box
+   and ignores the mouse, so nothing moves and nothing under it is
+   blocked. */
+.site-header::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 28px;
+  background: linear-gradient(var(--secondary-color), transparent);
+  pointer-events: none;
 }
 
 .site-header__inner {
@@ -501,6 +539,41 @@ html[data-auth='pending'] {
 
 .status-line[data-state='success'] {
   color: var(--header-text-color);
+}
+
+/* Loading messages ("Loading…", "Saving…", "Searching…") float as a pill
+   in the middle of the screen instead of taking up a line, so nothing on
+   the page moves when they come and go. They also float above open
+   dialogs. Errors and success messages stay in place next to what they're
+   about.
+   The pill only fades in after 500ms: anything quicker is done before it
+   shows, so fast loads don't flash it.
+   Exception: "Searching…" in Log Media stays as plain text under the
+   search box, where the results appear. */
+.status-line[data-state='loading']:not(#log-search-status) {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1000;
+  margin: 0;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--header-text-color);
+  color: var(--secondary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  /* "both" keeps it invisible during the 500ms wait. */
+  animation: status-pill-in 150ms ease-out 500ms both;
+}
+
+@keyframes status-pill-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Mobile header ---------- */

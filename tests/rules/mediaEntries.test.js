@@ -568,7 +568,85 @@ test('alice cannot change her status and title together', async () => {
 // alice adding a field that is not part of a log
 test('alice cannot add an extra field to her log', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertFails(updateDoc(ref, {pinned: true}));
+});
+
+// --- Favorites (the heart in the log details) ---
+
+test('alice can mark her log as a favorite', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertSucceeds(updateDoc(ref, {favorite: true}));
+});
+
+test('alice can unmark a favorite', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertSucceeds(updateDoc(ref, {favorite: true}));
+  await assertSucceeds(updateDoc(ref, {favorite: false}));
+});
+
+test('alice can mark a favorite and rate it in one update', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertSucceeds(updateDoc(ref, {favorite: true, rating: 5}));
+});
+
+test('alice cannot set favorite to text', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertFails(updateDoc(ref, {favorite: 'yes'}));
+});
+
+test('alice cannot set favorite to null', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertFails(updateDoc(ref, {favorite: null}));
+});
+
+test('alice cannot set favorite to a number', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice/mediaEntries/movie_550');
+  await assertFails(updateDoc(ref, {favorite: 1}));
+});
+
+test('bob cannot mark alices log as a favorite', async () => {
+  const ref = doc(bobDb(testEnv), 'users/alice/mediaEntries/movie_550');
   await assertFails(updateDoc(ref, {favorite: true}));
+});
+
+// The Favorites card's query: newest favorites first, with a limit.
+test('alice can list her favorites with a limit', async () => {
+  const ref = collection(aliceDb(testEnv), 'users/alice/mediaEntries');
+  const favorites = query(
+    ref,
+    where('favorite', '==', true),
+    orderBy('date', 'desc'),
+    limit(4),
+  );
+  await assertSucceeds(getDocs(favorites));
+});
+
+test('alice cannot list her favorites without a limit', async () => {
+  const ref = collection(aliceDb(testEnv), 'users/alice/mediaEntries');
+  const favorites = query(
+    ref,
+    where('favorite', '==', true),
+    orderBy('date', 'desc'),
+  );
+  await assertFails(getDocs(favorites));
+});
+
+// The Favorites card on someone else's shelf (alice's profile is public)
+test('bob can list alices favorites with a limit', async () => {
+  const ref = collection(bobDb(testEnv), 'users/alice/mediaEntries');
+  const favorites = query(
+    ref,
+    where('favorite', '==', true),
+    orderBy('date', 'desc'),
+    limit(4),
+  );
+  await assertSucceeds(getDocs(favorites));
+});
+
+test('bob cannot list carols favorites (private shelf)', async () => {
+  const ref = collection(bobDb(testEnv), 'users/carol/mediaEntries');
+  const favorites = query(ref, where('favorite', '==', true), limit(4));
+  await assertFails(getDocs(favorites));
 });
 
 // --- Updating: not the owner ---

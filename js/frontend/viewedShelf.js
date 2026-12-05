@@ -5,9 +5,10 @@
 //
 // On someone else's shelf this hides the parts that only make sense on
 // your own: + Log Media, Edit profile and Settings buttons, the Friends
-// stat and the friends sidebar. If you aren't allowed to see their logs
-// (private, or friends only and you're not a friend), the shelf is hidden
-// too; shelfData.js shows why.
+// stat, and the Friend requests and Friends cards. Their sidebar keeps
+// Favorites and Shelf breakdown (shelfSidebar.js). If you aren't allowed
+// to see their logs (private, or friends only and you're not a friend),
+// the shelf and sidebar stay hidden; shelfData.js shows why.
 //
 // The other My Shelf scripts wait for viewedShelfReady instead of
 // signedInUserReady.
@@ -40,14 +41,16 @@ async function canSeeShelf(myUid, ownerUid, card) {
 
 /**
  * Hides the parts of My Shelf that are only for the owner, and points the
- * "My Shelf" nav link back at the signed-in user's own shelf.
+ * "My Shelf" nav link back at the signed-in user's own shelf. The whole
+ * sidebar starts hidden too; showSidebar() brings it back once it's known
+ * their shelf can be seen.
  */
 function hideOwnerParts() {
-  document.body.dataset.shelf = 'other'; // css/friends.css: full width
   const ownerOnly = [
     '.site-header [data-open-log]',
     '.profile__actions',
-    '.sidebar',
+    '#requests-card',
+    '#friends-card',
   ];
   document.querySelectorAll(ownerOnly.join(', ')).forEach((el) => {
     el.hidden = true;
@@ -57,6 +60,22 @@ function hideOwnerParts() {
   const myShelfLink = document.querySelector('.site-nav__link[href="#"]');
   myShelfLink.href = HOME_PAGE;
   myShelfLink.removeAttribute('aria-current');
+
+  setSidebarShown(false);
+}
+
+/**
+ * Shows or hides the sidebar. Hidden, the shelf uses the full width
+ * (data-sidebar="none" in css/friends.css).
+ * @param {boolean} shown
+ */
+function setSidebarShown(shown) {
+  document.querySelector('.sidebar').hidden = !shown;
+  if (shown) {
+    delete document.body.dataset.sidebar;
+  } else {
+    document.body.dataset.sidebar = 'none';
+  }
 }
 
 /**
@@ -84,7 +103,11 @@ async function findViewedShelf(user) {
     console.error('Could not load that shelf', error);
     card = null;
   }
-  if (!canSee) document.querySelector('.shelf').hidden = true;
+  if (canSee) {
+    setSidebarShown(true);
+  } else {
+    document.querySelector('.shelf').hidden = true;
+  }
   return {uid: requestedUid, isOwn: false, card, canSee};
 }
 

@@ -8,8 +8,9 @@
 //   - the chip counts
 // What the browser does, on the logs loaded so far:
 //   - "Search my shelf" (Firestore can't search text)
-//   - sorting by title or rating
-//   - the rating filter
+//   - sorting by title or rating (the Sort menu)
+//   - the rating, status and favorites filters (the Filters menu)
+// Both menus open and close with popover.js.
 //
 // Clicking a card opens the Edit log dialog (editModal.js); on someone
 // else's shelf it opens without Edit and Delete.
@@ -25,6 +26,9 @@ import {CATEGORY_LABELS, SHELF_CHANGED_EVENT} from '../constants.js';
 import {countText, createStatusLine} from './display.js';
 import {buildEmptyState, buildSection, monthTitle} from './shelfCards.js';
 import {openEditModal} from './editModal.js';
+import {saveFavorite} from './favorite.js';
+import {initPopover} from './popover.js';
+import {makeStarsClearable} from './stars.js';
 import {viewedShelfReady} from './viewedShelf.js';
 
 const PAGE_SIZE = 24;
@@ -32,8 +36,13 @@ const PAGE_SIZE = 24;
 const shelf = document.querySelector('.shelf');
 const chips = shelf.querySelectorAll('.chip[data-category]');
 const searchInput = document.getElementById('shelf-search');
-const sortSelect = document.getElementById('shelf-sort');
-const ratingSelect = document.getElementById('shelf-rating');
+const sortForm = document.getElementById('shelf-sort-panel');
+const sortLabel = document.getElementById('shelf-sort-label');
+const filtersForm = document.getElementById('shelf-filters-form');
+const ratingHint = document.getElementById('shelf-rating-hint');
+const favoritesToggle = document.getElementById('shelf-favorites-filter');
+const filtersCount = document.getElementById('shelf-filters-count');
+const clearFiltersButton = document.getElementById('shelf-filters-clear');
 const viewButtons = shelf.querySelectorAll('.view-toggle [data-view]');
 const monthsEl = document.getElementById('shelf-months');
 const loadMoreButton = document.getElementById('load-more');
@@ -109,24 +118,116 @@ async function loadChipCounts() {
 // ---------------------------------------------------------------------------
 
 /**
- * The loaded logs that match the search box and rating filter, in the
+ * The order picked in the Sort menu.
+ * @return {string} 'date', 'title' or 'rating'.
+ */
+function sortValue() {
+  return sortForm.elements.sort.value;
+}
+
+/**
+ * The Rating filter: show only logs with exactly this rating.
+ * @return {number} 1-5, or 0 for any rating.
+ */
+function pickedRating() {
+  return Number(filtersForm.elements.rating.value) || 0;
+}
+
+/**
+ * The Rating filter in words: '4 stars', '1 star', or '' for any.
+ * @return {string}
+ */
+function ratingText() {
+  const rating = pickedRating();
+  if (rating === 0) return '';
+  return rating === 1 ? '1 star' : `${rating} stars`;
+}
+
+/**
+ * The Status filter.
+ * @return {string} A LOG_STATUS value, or '' for any status.
+ */
+function wantedStatus() {
+  const picked = filtersForm.querySelector('input[name="status"]:checked');
+  return picked ? picked.value : '';
+}
+
+/**
+ * Keeps one status picked at most: picking one unpicks the others.
+ * (Clicking the picked one again unpicks it, so none means any status.)
+ * @param {HTMLInputElement} box The status checkbox that changed.
+ */
+function keepOneStatus(box) {
+  if (!box.checked) return;
+  filtersForm.querySelectorAll('input[name="status"]').forEach((other) => {
+    if (other !== box) other.checked = false;
+  });
+}
+
+/**
+ * Whether the Favorites filter is on.
+ * @return {boolean}
+ */
+function favoritesOnly() {
+  return favoritesToggle.getAttribute('aria-pressed') === 'true';
+}
+
+/**
+ * How many filters are on: Rating, Status and Favorites (Sort is an order,
+ * not a filter).
+ * @return {number}
+ */
+function activeFilterCount() {
+  let count = 0;
+  if (pickedRating()) count++;
+  if (wantedStatus()) count++;
+  if (favoritesOnly()) count++;
+  return count;
+}
+
+/**
+ * Shows the count on the Filters button ("Filters 2"), and turns Clear
+ * filters off when there's nothing to clear.
+ */
+function showFilterCount() {
+  ratingHint.textContent = ratingText() || 'Any';
+  const count = activeFilterCount();
+  filtersCount.textContent = String(count);
+  filtersCount.hidden = count === 0;
+  clearFiltersButton.disabled = count === 0;
+}
+
+/**
+ * Turns off Rating, Status and Favorites. Sort stays as it is.
+ */
+function clearFilters() {
+  filtersForm.reset(); // no stars, no status
+  favoritesToggle.setAttribute('aria-pressed', 'false');
+  render();
+}
+
+/**
+ * The loaded logs that match the search box and the filters, in the
  * chosen order.
  * @return {Array<Object>}
  */
 function visibleEntries() {
   const search = searchInput.value.trim().toLowerCase();
-  const minRating = Number(ratingSelect.value); // 0 = any rating
+  const rating = pickedRating(); // 0 = any rating
+  const status = wantedStatus(); // '' = any status
 
   const matches = state.entries.filter((entry) => {
     const text = `${entry.title} ${entry.creator || ''}`.toLowerCase();
     if (search && !text.includes(search)) return false;
-    if (minRating && (entry.rating || 0) < minRating) return false;
+    if (rating && entry.rating !== rating) return false;
+    if (status && entry.status !== status) return false;
+    if (favoritesOnly() && !entry.favorite) return false;
     return true;
   });
 
-  if (sortSelect.value === 'title') {
+  if (sortValue() === 'title') {
     matches.sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sortSelect.value === 'rating') {
+  } else if (sortValue() === 'rating') {
     // Highest first; unrated last. Ties stay newest first.
     matches.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   }
@@ -164,7 +265,11 @@ function emptyState() {
   }
   if (state.category) {
     const label = CATEGORY_LABELS[state.category].toLowerCase();
-    return buildEmptyState(`No ${label} logged yet.`, withLogButton);
+    return buildEmptyState(
+      `No ${label} logged yet.`,
+      withLogButton,
+      state.category,
+    );
   }
   if (!state.isOwn) return buildEmptyState('Nothing logged yet.', false);
   return buildEmptyState('Your shelf is empty. Log something!', true);
@@ -176,23 +281,41 @@ function emptyState() {
 function render() {
   const entries = visibleEntries();
   const sections = [];
+  // Your own shelf: a heart button on every card. Someone else's: a
+  // heart only on their favorites, just for show.
+  const card = {heart: state.isOwn ? 'button' : 'badge'};
+  // Filters in use show as pills on the first heading only, so they
+  // aren't repeated on every month.
+  const firstOptions = {
+    card,
+    rating: ratingText(),
+    status: wantedStatus(),
+    favorites: favoritesOnly(),
+  };
 
   if (entries.length === 0) {
     sections.push(emptyState());
-  } else if (sortSelect.value === 'date') {
+  } else if (sortValue() === 'date') {
     for (const [month, monthEntries] of groupByMonth(entries)) {
+      const options = sections.length === 0 ? firstOptions : {card};
       sections.push(
-        buildSection(`month-${month}`, monthTitle(month), monthEntries),
+        buildSection(
+          `month-${month}`,
+          monthTitle(month),
+          monthEntries,
+          options,
+        ),
       );
     }
   } else {
     // Months don't make sense when sorted by title or rating.
-    const title = sortSelect.value === 'title' ? 'By title' : 'By rating';
-    sections.push(buildSection('shelf-sorted', title, entries));
+    const title = sortValue() === 'title' ? 'By title' : 'By rating';
+    sections.push(buildSection('shelf-sorted', title, entries, firstOptions));
   }
 
   monthsEl.replaceChildren(...sections);
   loadMoreButton.hidden = !state.hasMore;
+  showFilterCount();
 }
 
 /**
@@ -259,6 +382,38 @@ function refresh(event) {
 // ---------------------------------------------------------------------------
 
 /**
+ * The log a card belongs to.
+ * @param {HTMLElement} el Any element inside a card.
+ * @return {?Object} The log, or null if it's no longer loaded.
+ */
+function entryOfCard(el) {
+  const id = el.closest('.media-item').dataset.entryId;
+  return state.entries.find((entry) => entry.id === id) || null;
+}
+
+/**
+ * Marks or unmarks a card's log as a favorite. The heart fills in at once;
+ * after the save, SHELF_CHANGED_EVENT redraws the shelf. If the save fails,
+ * the heart goes back and an error shows.
+ * @param {HTMLButtonElement} heart The card's heart button.
+ */
+async function toggleFavorite(heart) {
+  const entry = entryOfCard(heart);
+  if (!entry) return;
+  const favorite = !entry.favorite;
+  heart.setAttribute('aria-pressed', String(favorite));
+  heart.disabled = true;
+  try {
+    await saveFavorite(state.ownerUid, entry, favorite);
+  } catch (error) {
+    console.error('saveFavorite failed', error);
+    heart.setAttribute('aria-pressed', String(Boolean(entry.favorite)));
+    heart.disabled = false;
+    status.error("Couldn't update your favorites. Please try again.");
+  }
+}
+
+/**
  * Wires up the shelf controls and loads the first page of logs.
  * @param {{uid: string, isOwn: boolean}} viewed Whose shelf this is.
  */
@@ -277,16 +432,44 @@ function start(viewed) {
     button.addEventListener('click', () => setView(button.dataset.view));
   });
   searchInput.addEventListener('input', render);
-  sortSelect.addEventListener('change', render);
-  ratingSelect.addEventListener('change', render);
+  const sortMenu = initPopover(document.getElementById('shelf-sort-menu'));
+  sortForm.addEventListener('change', () => {
+    const picked = sortForm.querySelector('input[name="sort"]:checked');
+    sortLabel.textContent = `Sort: ${picked.nextElementSibling.textContent}`;
+    sortMenu.close();
+    render();
+  });
+  // Picking a star or a status redraws. Clearing a star (clicking it
+  // again) doesn't fire change, so star clicks redraw too.
+  makeStarsClearable(filtersForm);
+  filtersForm.addEventListener('change', (e) => {
+    if (e.target.name === 'status') keepOneStatus(e.target);
+    render();
+  });
+  filtersForm.addEventListener('click', (e) => {
+    if (e.target.matches('input[name="rating"]')) render();
+  });
+  favoritesToggle.addEventListener('click', () => {
+    favoritesToggle.setAttribute('aria-pressed', String(!favoritesOnly()));
+    render();
+  });
+  clearFiltersButton.addEventListener('click', clearFilters);
+  initPopover(document.getElementById('shelf-filters'));
   loadMoreButton.addEventListener('click', () => loadEntries(false));
 
-  // Clicking a card's title button (which covers the card) opens it.
+  // The heart saves a favorite; anywhere else on a card (its title
+  // button covers the card) opens the log details.
   monthsEl.addEventListener('click', (e) => {
+    // Only the heart button; the heart badge on someone else's shelf
+    // isn't clickable.
+    const heart = e.target.closest('button.media-item__favorite');
+    if (heart) {
+      toggleFavorite(heart);
+      return;
+    }
     const button = e.target.closest('.media-item__open');
     if (!button) return;
-    const id = button.closest('.media-item').dataset.entryId;
-    const entry = state.entries.find((e) => e.id === id);
+    const entry = entryOfCard(button);
     if (entry) openEditModal(entry, {readOnly: !state.isOwn});
   });
   document.addEventListener(SHELF_CHANGED_EVENT, refresh);

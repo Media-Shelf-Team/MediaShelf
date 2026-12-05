@@ -204,11 +204,12 @@ Deploy rule changes with `firebase deploy --only firestore:rules`.
 
 ### Indexes
 
-A query that filters on one field and sorts by another needs a composite index in `firestore.indexes.json`. There is one:
+A query that filters on one field and sorts by another needs a composite index in `firestore.indexes.json`. There are two:
 
 | Collection     | Fields                                  | Used by                                                        |
 | -------------- | --------------------------------------- | -------------------------------------------------------------- |
 | `mediaEntries` | `category` ascending, `date` descending | The category chips on My Shelf (`listEntries` with a category) |
+| `mediaEntries` | `favorite` ascending, `date` descending | The Favorites card on My Shelf (`listFavorites`)               |
 
 Single-field queries (sort by date, count by category, count since a date) use Firestore's automatic indexes. The emulator doesn't check indexes, so a missing one only shows up on the live project: the query fails with a link that creates the index. Copy what it creates into `firestore.indexes.json` so it isn't lost.
 
@@ -310,13 +311,17 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 | `js/frontend/viewedShelf.js`          | Whose shelf this is: yours, or someone else's with `main-page.html?u=<uid>` (read-only).  |
 | `js/frontend/headerProfile.js`        | The header avatar and menu (always the signed-in user).                                   |
 | `js/frontend/shelfData.js`            | The profile card and the Logged / This month stats.                                       |
-| `js/frontend/shelf.js`                | The shelf: loading, chips, search, sort, rating filter, grid/list, Load more.             |
+| `js/frontend/shelf.js`                | The shelf: loading, chips, search, sort, filters, Clear filters, grid/list, Load more.    |
 | `js/frontend/shelfCards.js`           | Builds the cards and month sections.                                                      |
+| `js/frontend/popover.js`              | Opens and closes the Sort and Filters menus.                                              |
+| `js/frontend/datePicker.js`           | The calendar for the Date field in Log Media and Edit.                                    |
+| `js/frontend/dialogs.js`              | Closes a dialog when you click outside it.                                                |
 | `js/frontend/logModal.js`             | The Log Media modal (search in `js/media/search.js`, save in `js/media/entries.js`).      |
 | `js/frontend/editModal.js`            | The log details modal: view, edit, delete.                                                |
 | `js/frontend/custAndSettingsModal.js` | The Settings modal: Profile, Privacy, Security.                                           |
 | `js/frontend/mainPage.js`             | The avatar menu.                                                                          |
 | `js/frontend/friendsSidebar.js`       | The Friend requests and Friends cards, and the Friends stat.                              |
+| `js/frontend/shelfSidebar.js`         | The Favorites and Shelf breakdown cards.                                                  |
 
 `friends.html` (the Friends page) loads `js/frontend/friendsPage.js` and `js/frontend/headerProfile.js`. Friend data is read in `js/database/friends.js`; sending, answering and removing go through the Cloud Functions in `js/functions.js`.
 

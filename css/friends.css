@@ -1,8 +1,8 @@
 /* css/friends.css
- * Friends: the sidebar on My Shelf (Friend requests and Friends cards) and
- * the Friends page (friends.html). The cards, rows and tiles are shared by
- * both. Colors and fonts come from css/theme.css, which must be loaded
- * first.
+ * The sidebar on My Shelf (Friend requests, Favorites, Shelf breakdown and
+ * Friends cards) and the Friends page (friends.html). The cards and rows
+ * are shared by both. Colors and fonts come from css/theme.css, which must
+ * be loaded first.
  */
 
 /* ---------- My Shelf: sidebar next to the shelf ---------- */
@@ -16,14 +16,20 @@
 
 .sidebar {
   display: grid;
+  /* minmax(0, ...) and min-width: 0 keep the sidebar inside its 340px
+     column; long text inside gets cut off with "..." instead of making
+     the sidebar wider (past the profile card). */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 24px;
   grid-column: 2;
   grid-row: 2;
 }
 
-/* Someone else's shelf (viewedShelf.js sets data-shelf="other"): no
-   sidebar, so the shelf uses the full width. */
-#main-page[data-shelf='other'] .page {
+/* No sidebar (viewedShelf.js sets data-sidebar="none": someone else's
+   shelf that's private, or a user that doesn't exist), so the shelf uses
+   the full width. */
+#main-page[data-sidebar='none'] .page {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -108,7 +114,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  /* 20px, so the person's hover background (which reaches 8px past them)
+     still leaves 12px before any buttons. */
+  gap: 20px;
   padding: 12px 0;
 }
 
@@ -118,25 +126,44 @@
 
 .person {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
   min-width: 0;
+  /* Room for the hover background. The negative margin cancels the
+     padding, so the avatar and text line up with the rest of the card. */
+  margin: -8px;
+  padding: 8px;
+  border-radius: 14px;
   color: inherit;
   text-decoration: none;
+  transition: background-color 150ms ease;
 }
 
-/* Avatar and name link to the person's shelf. */
-.person:hover .person__name {
-  text-decoration: underline;
+/* Avatar and name link to the person's shelf. On hover (or keyboard
+   focus) a soft background fades in and the avatar gets a ring in the
+   theme color. Only colors change, so nothing moves. */
+.person:hover,
+.person:focus-visible {
+  background: var(--hover-color);
+}
+
+.person:hover .person__avatar,
+.person:focus-visible .person__avatar {
+  box-shadow:
+    0 0 0 2px var(--hover-color),
+    0 0 0 4px var(--primary-color);
 }
 
 .person__avatar {
   flex: none;
   width: 48px;
   height: 48px;
+  border: 2px solid var(--primary-color);
   border-radius: 50%;
   background: var(--empty);
   object-fit: cover;
+  transition: box-shadow 150ms ease;
 }
 
 .person__text {
@@ -156,7 +183,7 @@
   font-size: 0.85rem;
 }
 
-/* "Logged Dune ★★★★★" in the My Shelf Friends card: a long title is cut
+/* "Dune ★★★★★" in the My Shelf Friends card: a long title is cut
    off with "...", the stars always show. */
 .person__latest {
   display: flex;
@@ -165,6 +192,7 @@
 }
 
 .person__latest-title {
+  min-width: 0; /* lets it shrink, so the "..." shows */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -247,6 +275,118 @@
   opacity: 0.5;
 }
 
+/* ---------- Favorites card on My Shelf ---------- */
+.favorite-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.favorite-tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+/* The covers' colors when there's no art, like the mockup. */
+.favorite-grid li:nth-child(4n + 1) .cover {
+  --cover: #15272f;
+}
+
+.favorite-grid li:nth-child(4n + 2) .cover {
+  --cover: #e8333f;
+}
+
+.favorite-grid li:nth-child(4n + 3) .cover {
+  --cover: #5b8f88;
+}
+
+.favorite-grid li:nth-child(4n + 4) .cover {
+  --cover: #d9a441;
+}
+
+/* Same hover as friends: a ring in the theme color fades in. */
+.favorite-tile__cover {
+  /* The cover is a <span>: block, so the ring follows its rounded edges
+     instead of wrapping like text. */
+  display: block;
+  border-radius: 10px;
+  transition: box-shadow 150ms ease;
+}
+
+.favorite-tile:hover .favorite-tile__cover,
+.favorite-tile:focus-visible .favorite-tile__cover {
+  box-shadow:
+    0 0 0 2px var(--surface-color),
+    0 0 0 4px var(--primary-color);
+}
+
+/* ---------- Shelf breakdown card on My Shelf ---------- */
+.breakdown {
+  display: grid;
+  gap: 12px;
+}
+
+/* Name, bar, count. */
+.breakdown__row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.breakdown__label {
+  font-weight: 600;
+}
+
+.breakdown__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--empty);
+}
+
+.breakdown__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bar-color, var(--primary-color));
+  transition: width 300ms ease;
+}
+
+.breakdown__count {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* One color per category, like the mockup. Books use the text color so
+   the bar shows in light and dark mode. */
+.breakdown__row[data-category='movie'] {
+  --bar-color: #e8333f;
+}
+
+.breakdown__row[data-category='book'] {
+  --bar-color: var(--header-text-color);
+}
+
+.breakdown__row[data-category='game'] {
+  --bar-color: #d9a441;
+}
+
+.breakdown__row[data-category='music'] {
+  --bar-color: #5b8f88;
+}
+
+.breakdown__row[data-category='show'] {
+  --bar-color: #b85c3c;
+}
+
 /* ---------- Friends page ---------- */
 /* Two columns like My Shelf: the friends list on the left, Add a friend
    and Requests in a sidebar on the right. The sidebar comes first in the
@@ -257,6 +397,9 @@
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 24px 32px;
   align-items: start;
+  /* Keep the rows at the top (see .page in main-page.css): on phones a
+     short friends list would otherwise slide down. */
+  align-content: start;
   max-width: 1280px;
   padding-block: 34px 56px;
 }

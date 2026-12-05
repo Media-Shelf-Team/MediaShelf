@@ -7,6 +7,14 @@
         {"fieldPath": "category", "order": "ASCENDING"},
         {"fieldPath": "date", "order": "DESCENDING"}
       ]
+    },
+    {
+      "collectionGroup": "mediaEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "favorite", "order": "ASCENDING"},
+        {"fieldPath": "date", "order": "DESCENDING"}
+      ]
     }
   ],
   "fieldOverrides": []

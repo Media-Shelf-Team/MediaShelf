@@ -9,8 +9,10 @@
 // its own new values plus the saved values of the other tab's fields.
 //
 // Closing (X or Escape) with unsaved Profile or Privacy changes asks
-// "Discard them?" first. Backdrop clicks don't close it.
+// "Discard them?" first, on the tab that has them (so its Save button is
+// right there). A click outside it works like the X.
 import {signedInUser} from '../auth/signedInPage.js';
+import {closeOnOutsideClick} from './dialogs.js';
 import {
   changePassword,
   deleteAccount,
@@ -129,11 +131,13 @@ function privacyChanged() {
 }
 
 /**
- * Turns each Save button on only when its tab has changes.
+ * Turns each Save button on only when its tab has changes. Once nothing is
+ * unsaved (after a save), the "Discard them?" prompt goes away too.
  */
 function updateSaveButtons() {
   profileForm.querySelector('[type="submit"]').disabled = !profileChanged();
   privacyForm.querySelector('[type="submit"]').disabled = !privacyChanged();
+  if (!profileChanged() && !privacyChanged()) discardBar.hidden = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -251,12 +255,49 @@ function closeModal() {
 }
 
 /**
+ * The tabs with unsaved changes, by name ('customization' for Profile,
+ * 'settings' for Privacy). Security saves right away, so it never has any.
+ * @return {Array<string>}
+ */
+function tabsWithChanges() {
+  const changed = [];
+  if (profileChanged()) changed.push('customization');
+  if (privacyChanged()) changed.push('settings');
+  return changed;
+}
+
+/**
+ * Asks "Discard them?" on a tab that has the unsaved changes, and names
+ * the tabs. Without this, closing from another tab (e.g. Security) asked
+ * about changes whose Save button wasn't on screen.
+ */
+function showDiscardPrompt() {
+  const changed = tabsWithChanges();
+  const current = [...tabs].find(
+    (tab) => tab.getAttribute('aria-selected') === 'true',
+  );
+  if (!current || !changed.includes(current.dataset.tab)) {
+    selectTab(changed[0]);
+  }
+
+  // The tab buttons' own text: "Profile", "Privacy".
+  const names = [...tabs]
+    .filter((tab) => changed.includes(tab.dataset.tab))
+    .map((tab) => tab.textContent.trim());
+  discardBar.querySelector('p').textContent =
+    `You have unsaved changes in ${names.join(' and ')}. ` +
+    'Save or discard them?';
+
+  discardBar.hidden = false;
+  modal.querySelector('[data-settings-keep]').focus();
+}
+
+/**
  * Closes the modal, or asks first if there are unsaved changes.
  */
 function requestClose() {
   if (profileChanged() || privacyChanged()) {
-    discardBar.hidden = false;
-    modal.querySelector('[data-settings-keep]').focus();
+    showDiscardPrompt();
   } else {
     closeModal();
   }
@@ -278,6 +319,9 @@ tabs.forEach((tab) => {
 modal
   .querySelector('[data-settings-close]')
   .addEventListener('click', requestClose);
+
+// A click outside it: same as the X button.
+closeOnOutsideClick(modal, requestClose);
 
 // Escape: same as the X button.
 modal.addEventListener('cancel', (e) => {
