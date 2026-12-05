@@ -243,6 +243,7 @@ The test users are Alice (public profile), Carol (private profile), Bob (no prof
 - **Email verification:** every Cloud Function and every Firestore rule requires a verified email (`email_verified` in the login token), so an account with a made-up email can't do anything. `verify-email.html` sends the link and checks it; "Start over" (right after sign-up only) deletes the unverified account so a mistyped email isn't left in use. Existing accounts verify once on their next login.
 - **Finish sign-up:** once the email is verified, `verify-email.html` creates the profile with the remembered username and avatar and opens My Shelf. Only if that fails (for example, the username was taken in the meantime), or nothing was remembered, does `finish-signup.html` open so the user can pick them, or log out.
 - **Change password and delete account** (Settings > Security) ask for the current password first (Firebase requires a recent sign-in). Deleting the account triggers `onUserDeleted`, which removes everything else.
+- **Keep me signed in:** unticked (the default), the login lasts only until the browser closes (Firebase `browserSessionPersistence`); ticked, until Log out. Sign-up is always the short kind. The header's "signed in" note (`signedInFlag.js`) follows the same choice (sessionStorage or localStorage).
 - **Login errors don't reveal accounts.** Wrong passwords and unknown emails show the same message, and so does the reset page.
 - **Redirects use `location.replace()`,** so Back doesn't return to a page you just left.
 

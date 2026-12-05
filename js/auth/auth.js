@@ -11,11 +11,18 @@ import {
   updatePassword,
   sendEmailVerification,
   reload,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
 } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js';
 import {auth} from '../firebase-config.js';
 
 import {MIN_PASSWORD_LENGTH, LOGIN_PAGE, HOME_PAGE} from '../constants.js';
-import {rememberSignedIn, forgetSignedIn} from './signedInFlag.js';
+import {
+  forgetSignedIn,
+  isSignedInNoted,
+  rememberSignedIn,
+} from './signedInFlag.js';
 
 // Firebase error codes. Maps Firebase auth error codes to user-friendly messages.
 const ERROR_MESSAGES = {
@@ -44,13 +51,36 @@ export function getAuthErrorMessage(error) {
 }
 
 /**
- * Signup a new user with email and password.
+ * Sets how long the next sign-in lasts: until Log out (keepAfterClose), or
+ * only until the browser is closed. Firebase's default is until Log out,
+ * which leaves a shared computer signed in to someone else's account.
+ * @param {boolean} keepAfterClose Whether "Keep me signed in" is ticked.
+ * @return {Promise<void>}
+ */
+function keepSignedIn(keepAfterClose) {
+  const persistence = keepAfterClose
+    ? browserLocalPersistence
+    : browserSessionPersistence;
+  return setPersistence(auth, persistence);
+}
+
+/**
+ * Signup a new user with email and password. The new account is signed in
+ * only until the browser is closed (they can choose "Keep me signed in"
+ * on their next login).
  * @param {string} email - The user's email address.
  * @param {string} password - The user's password.
  * @return {Promise} - A promise that resolves with the user credentials if successful, or rejects with an error.
  */
-export function signup(email, password) {
-  return createUserWithEmailAndPassword(auth, email.trim(), password);
+export async function signup(email, password) {
+  await keepSignedIn(false);
+  const credential = await createUserWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password,
+  );
+  rememberSignedIn(false);
+  return credential;
 }
 
 // Shown when createUserProfile fails for a reason the user can't fix by
@@ -178,10 +208,19 @@ export async function signOutQuietly() {
  * Sign in an existing user with email and password.
  * @param {string} email - The user's email address.
  * @param {string} password - The user's password.
+ * @param {boolean} keepAfterClose Whether "Keep me signed in" is ticked:
+ *     stay signed in after the browser closes.
  * @return {Promise} - A promise that resolves with the user credentials if successful, or rejects with an error.
  */
-export function login(email, password) {
-  return signInWithEmailAndPassword(auth, email.trim(), password);
+export async function login(email, password, keepAfterClose) {
+  await keepSignedIn(keepAfterClose);
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    email.trim(),
+    password,
+  );
+  rememberSignedIn(keepAfterClose);
+  return credential;
 }
 
 /**
@@ -212,9 +251,11 @@ export function getCurrentUser() {
   return new Promise((resolve) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       unsubscribe();
-      if (user) {
-        rememberSignedIn();
-      } else {
+      // Signed in but no note (e.g. it was cleared): add one that lasts
+      // until the browser closes, the safe choice.
+      if (user && !isSignedInNoted()) {
+        rememberSignedIn(false);
+      } else if (!user) {
         forgetSignedIn();
       }
       resolve(user);

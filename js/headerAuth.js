@@ -14,7 +14,10 @@
 
   let isSignedIn = false;
   try {
-    isSignedIn = localStorage.getItem(SIGNED_IN_KEY) === 'true';
+    // localStorage with "Keep me signed in", sessionStorage without.
+    isSignedIn =
+      localStorage.getItem(SIGNED_IN_KEY) === 'true' ||
+      sessionStorage.getItem(SIGNED_IN_KEY) === 'true';
   } catch (e) {
     // Storage blocked; treat the visitor as signed out.
   }
