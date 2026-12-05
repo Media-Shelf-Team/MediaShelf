@@ -159,6 +159,7 @@
   flex: none;
   width: 48px;
   height: 48px;
+  border: 2px solid var(--primary-color);
   border-radius: 50%;
   background: var(--empty);
   object-fit: cover;
