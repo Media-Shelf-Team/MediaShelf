@@ -403,10 +403,15 @@
   text-transform: none;
 }
 
-/* The status filter in use ("Completed"), at the right end of the first
-   heading. Colored like the status on the cards. */
-.month__filter {
+/* The filters in use ("Completed", "Favorites"), at the right end of the
+   first heading. Status colored like the status on the cards. */
+.month__filters {
+  display: flex;
+  gap: 6px;
   margin-left: auto;
+}
+
+.month__filter {
   padding: 5px 12px;
   border: 1px solid currentColor;
   border-radius: 999px;
@@ -424,6 +429,42 @@
 
 .month__filter[data-status='planned'] {
   color: var(--placeholder-color);
+}
+
+.month__filter--favorite {
+  color: var(--primary-color);
+}
+
+/* Favorites filter: an on/off button with a heart. On, the heart fills in
+   the theme color. Only colors change, so nothing moves. */
+.control--toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.control--toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  transition: fill 150ms ease;
+}
+
+.control--toggle[aria-pressed='true'] {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.control--toggle[aria-pressed='true'] svg {
+  fill: currentColor;
 }
 
 .media-grid {

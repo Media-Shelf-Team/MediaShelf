@@ -9,7 +9,7 @@
 // What the browser does, on the logs loaded so far:
 //   - "Search my shelf" (Firestore can't search text)
 //   - sorting by title or rating
-//   - the rating filter
+//   - the rating, status and favorites filters
 //
 // Clicking a card opens the Edit log dialog (editModal.js); on someone
 // else's shelf it opens without Edit and Delete.
@@ -36,6 +36,7 @@ const searchInput = document.getElementById('shelf-search');
 const sortSelect = document.getElementById('shelf-sort');
 const ratingSelect = document.getElementById('shelf-rating');
 const statusSelect = document.getElementById('shelf-status-filter');
+const favoritesToggle = document.getElementById('shelf-favorites-filter');
 const viewButtons = shelf.querySelectorAll('.view-toggle [data-view]');
 const monthsEl = document.getElementById('shelf-months');
 const loadMoreButton = document.getElementById('load-more');
@@ -111,7 +112,15 @@ async function loadChipCounts() {
 // ---------------------------------------------------------------------------
 
 /**
- * The loaded logs that match the search box and rating filter, in the
+ * Whether the Favorites filter is on.
+ * @return {boolean}
+ */
+function favoritesOnly() {
+  return favoritesToggle.getAttribute('aria-pressed') === 'true';
+}
+
+/**
+ * The loaded logs that match the search box and the filters, in the
  * chosen order.
  * @return {Array<Object>}
  */
@@ -125,6 +134,7 @@ function visibleEntries() {
     if (search && !text.includes(search)) return false;
     if (minRating && (entry.rating || 0) < minRating) return false;
     if (wantedStatus && entry.status !== wantedStatus) return false;
+    if (favoritesOnly() && !entry.favorite) return false;
     return true;
   });
 
@@ -187,9 +197,13 @@ function render() {
   // Your own shelf: a heart button on every card. Someone else's: a
   // heart only on their favorites, just for show.
   const card = {heart: state.isOwn ? 'button' : 'badge'};
-  // A status filter in use shows as a pill on the first heading only, so
-  // it isn't repeated on every month.
-  const firstOptions = {card, status: statusSelect.value};
+  // Filters in use show as pills on the first heading only, so they
+  // aren't repeated on every month.
+  const firstOptions = {
+    card,
+    status: statusSelect.value,
+    favorites: favoritesOnly(),
+  };
 
   if (entries.length === 0) {
     sections.push(emptyState());
@@ -332,6 +346,10 @@ function start(viewed) {
   sortSelect.addEventListener('change', render);
   ratingSelect.addEventListener('change', render);
   statusSelect.addEventListener('change', render);
+  favoritesToggle.addEventListener('click', () => {
+    favoritesToggle.setAttribute('aria-pressed', String(!favoritesOnly()));
+    render();
+  });
   loadMoreButton.addEventListener('click', () => loadEntries(false));
 
   // The heart saves a favorite; anywhere else on a card (its title

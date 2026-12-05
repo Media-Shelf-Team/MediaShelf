@@ -180,17 +180,19 @@ function buildFavoriteBadge() {
  * @param {string} id A unique id for the heading.
  * @param {string} title The heading text.
  * @param {Array<Object>} entries The logs in this section, in order.
- * @param {{card: (Object|undefined), status: (string|undefined)}=} options
- *     card    passed to buildCard() for each log.
- *     status  a status filter in use ('completed', ...): shown as a pill
- *             at the right end of the heading.
+ * @param {{card: (Object|undefined), status: (string|undefined),
+ *     favorites: (boolean|undefined)}=} options
+ *     card       passed to buildCard() for each log.
+ *     status     a status filter in use ('completed', ...) and
+ *     favorites  whether the Favorites filter is on: shown as pills at
+ *                the right end of the heading.
  * @return {HTMLElement}
  */
 export function buildSection(
   id,
   title,
   entries,
-  {card = {}, status = ''} = {},
+  {card = {}, status = '', favorites = false} = {},
 ) {
   const section = make('section', 'month');
   section.setAttribute('aria-labelledby', id);
@@ -198,11 +200,18 @@ export function buildSection(
   const heading = make('h2', 'month__title', title);
   heading.id = id;
   heading.append(' ', make('span', 'month__count', `${entries.length} logged`));
+  const pills = make('span', 'month__filters');
   if (status) {
     const pill = make('span', 'month__filter', statusLabel(status));
     pill.dataset.status = status;
-    heading.append(pill);
+    pills.append(pill);
   }
+  if (favorites) {
+    pills.append(
+      make('span', 'month__filter month__filter--favorite', 'Favorites'),
+    );
+  }
+  if (pills.childElementCount > 0) heading.append(pills);
 
   const list = make('ul', 'media-grid');
   list.append(...entries.map((entry) => buildCard(entry, card)));
