@@ -130,7 +130,8 @@ function callable(options, handler) {
  * created. Reserves the username and creates the user's four profile
  * documents:
  *   usernames/{username}           {uid}
- *   users/{uid}                    {displayName, avatarId, visibility}
+ *   users/{uid}                    {displayName, avatarId, visibility,
+ *                                   username}
  *   users/{uid}/profile/details    {bio}
  *   users/{uid}/private/account    {username}
  *
@@ -197,6 +198,7 @@ exports.createUserProfile = callable({}, async (uid, data) => {
       displayName: username, // starts as the username; editable later
       avatarId: avatarId,
       visibility: 'private', // new collections start private
+      username: username, // public and read-only, so friends can find you
     });
     tx.create(detailsRef, {bio: ''});
     tx.create(accountRef, {username: username});

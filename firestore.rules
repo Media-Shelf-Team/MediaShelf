@@ -64,9 +64,10 @@ service cloud.firestore {
     }
 
     // accentColor is optional: profiles made before it existed don't have it.
+    // username is optional for the same reason (migrateUserCards.js adds it).
     function isValidUser(data) {
       return data.keys().hasAll(['displayName', 'avatarId', 'visibility'])
-        && data.keys().hasOnly(['displayName', 'avatarId', 'visibility', 'accentColor'])
+        && data.keys().hasOnly(['displayName', 'avatarId', 'visibility', 'accentColor', 'username'])
         && isValidDisplayName(data.displayName)
         && isValidAvatarId(data.avatarId)
         && isValidVisibility(data.visibility)
@@ -124,7 +125,11 @@ service cloud.firestore {
       allow get: if isSignedIn();
       allow list: if false;
       allow create, delete: if false;          // cloud functions createUserProfile / onUserDeleted only
-      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+      // username is set only by Cloud Functions: an update can't add,
+      // change or remove it.
+      allow update: if isOwner(userId)
+        && isValidUser(request.resource.data)
+        && request.resource.data.get('username', null) == resource.data.get('username', null);
 
       // users/{uid}/profile/details
       match /profile/details {

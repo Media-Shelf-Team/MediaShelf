@@ -696,3 +696,55 @@ test('bob cannot change alices theme color', async () => {
   const ref = doc(bobDb(testEnv), 'users/alice');
   await assertFails(updateDoc(ref, {accentColor: 'blue'}));
 });
+
+// ===========================================================================
+// users/{uid}.username: public, but only Cloud Functions set it
+// ===========================================================================
+
+// bob reading alice's username from her card (friends find each other by it)
+test('bob can read alices username on her card', async () => {
+  await assertSucceeds(getDoc(doc(bobDb(testEnv), 'users/alice')));
+});
+
+// alice changing her username on her card
+test('alice cannot change her username', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  await assertFails(updateDoc(ref, {username: 'new_name'}));
+});
+
+// alice removing her username from her card
+test('alice cannot remove her username', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  await assertFails(updateDoc(ref, {username: deleteField()}));
+});
+
+// carol's card has no username yet (made before it was on the card); she
+// can't add one herself, or she could claim someone else's
+test('carol cannot add a username to her card', async () => {
+  const ref = doc(carolDb(testEnv), 'users/carol');
+  await assertFails(updateDoc(ref, {username: 'alice'}));
+});
+
+// alice saving her card the way Settings does, with the username untouched
+test('alice can update her card while it has a username', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  await assertSucceeds(
+    updateDoc(ref, {
+      displayName: 'Alice B',
+      avatarId: 'avatar2',
+      visibility: 'friends',
+    }),
+  );
+});
+
+// alice sending her own username back unchanged
+test('alice can save her card with the same username', async () => {
+  const ref = doc(aliceDb(testEnv), 'users/alice');
+  await assertSucceeds(updateDoc(ref, {displayName: 'Al', username: 'alice'}));
+});
+
+// carol, with no username on her card, can still update it
+test('carol can update her card without a username', async () => {
+  const ref = doc(carolDb(testEnv), 'users/carol');
+  await assertSucceeds(updateDoc(ref, {displayName: 'Caroline'}));
+});

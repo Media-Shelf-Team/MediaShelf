@@ -1,5 +1,5 @@
 // Reads and writes the signed-in user's profile documents:
-//   users/{uid}                  {displayName, avatarId, visibility, accentColor?}  any signed-in user can read
+//   users/{uid}                  {displayName, avatarId, visibility, accentColor?, username?}  any signed-in user can read
 //   users/{uid}/profile/details  {bio}                              owner, or others per visibility
 //   users/{uid}/private/account  {username}                         owner only
 //
@@ -15,8 +15,9 @@ import {
 import {db} from '../firebase-config.js';
 import {DEFAULT_ACCENT_COLOR} from '../constants.js';
 
-// The only fields users/{uid} may have (firestore.rules uses hasOnly).
-// accentColor is optional: no field means DEFAULT_ACCENT_COLOR (red).
+// The fields of users/{uid} the owner may change (firestore.rules uses
+// hasOnly). accentColor is optional: no field means DEFAULT_ACCENT_COLOR
+// (red). username is also on the card but only the server sets it.
 const USER_CARD_FIELDS = [
   'displayName',
   'avatarId',
@@ -40,19 +41,22 @@ function pickDefined(values, allowed) {
 }
 
 /**
- * A user's public card: the name, avatar, privacy setting and theme color
- * of their shelf.
+ * A user's public card: the name, username, avatar, privacy setting and
+ * theme color of their shelf.
  * @param {string} uid The user's ID.
  * @return {Promise<?{displayName: string, avatarId: string,
- *     visibility: string, accentColor: string}>} null if the user has no
- *     profile. accentColor is DEFAULT_ACCENT_COLOR if they never picked one.
+ *     visibility: string, accentColor: string, username: ?string}>} null
+ *     if the user has no profile. accentColor is DEFAULT_ACCENT_COLOR if
+ *     they never picked one. username is null on cards made before it was
+ *     added to the card.
  */
 export async function getUserCard(uid) {
   const snap = await getDoc(doc(db, 'users', uid));
   if (!snap.exists()) return null;
   const {displayName, avatarId, visibility} = snap.data();
   const accentColor = snap.data().accentColor || DEFAULT_ACCENT_COLOR;
-  return {displayName, avatarId, visibility, accentColor};
+  const username = snap.data().username || null;
+  return {displayName, avatarId, visibility, accentColor, username};
 }
 
 /**

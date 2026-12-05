@@ -24,6 +24,7 @@ export async function seedData(testEnv) {
       displayName: 'Alice',
       avatarId: 'avatar1',
       visibility: 'public',
+      username: 'alice',
     });
     await setDoc(doc(db, 'users/carol'), {
       displayName: 'Carol',
