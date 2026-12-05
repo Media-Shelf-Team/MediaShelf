@@ -71,6 +71,19 @@
   padding: 8px 10px 12px;
 }
 
+/* The profile row is a link to your shelf: highlight it like the items. */
+a.user-menu__header {
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+a.user-menu__header:hover,
+a.user-menu__header:focus-visible {
+  background: var(--hover-color);
+}
+
 .user-menu__avatar {
   flex: none;
   width: 40px;
