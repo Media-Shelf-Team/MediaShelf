@@ -350,7 +350,8 @@
 
 /* ---------- Sort and Filters menus (js/frontend/popover.js) ---------- */
 /* A button and a panel that floats below it, over the shelf, so opening
-   it moves nothing. It fades in like the other popups. */
+   it moves nothing. It opens at once, with no fade: a fade let the cards
+   show through it for a moment. */
 .popover {
   position: relative;
 }
@@ -397,7 +398,6 @@
   border-radius: 14px;
   background: var(--surface-color);
   box-shadow: 0 12px 32px rgba(21, 39, 47, 0.18);
-  animation: popover-in 150ms ease-out;
 }
 
 .popover__panel[hidden] {
@@ -407,12 +407,6 @@
 .popover__panel--open-right {
   right: auto;
   left: 0;
-}
-
-@keyframes popover-in {
-  from {
-    opacity: 0;
-  }
 }
 
 /* Dark mode: lift the panel off the page like the avatar menu. */
@@ -1113,12 +1107,12 @@
     position: relative;
   }
 
-  .popover {
+  .toolbar .popover {
     position: static;
   }
 
-  .popover__panel,
-  .popover__panel--open-right {
+  .toolbar .popover__panel,
+  .toolbar .popover__panel--open-right {
     right: 0;
     left: 0;
     width: auto;

@@ -229,21 +229,111 @@ body:has(.log-modal[open]) {
   resize: vertical;
 }
 
-/* Date fields (Log Media and Edit). iPhone Safari gives date inputs a
-   built-in width that ignores width: 100%, so on a phone the field ran
-   past the screen and the dialog scrolled sideways. Dropping the native
-   look lets it fit; the date picker still opens on tap. */
-.log-input[type='date'] {
-  min-width: 0;
-  max-width: 100%;
-  -webkit-appearance: none;
-  appearance: none;
+/* ---------- Date picker (js/frontend/datePicker.js) ---------- */
+/* The field: a button that looks like the other inputs, with the date on
+   the left and a calendar icon on the right. */
+.date-picker__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
 }
 
-/* Without the native look, Safari centers the date; keep it left like
-   the other fields. */
-.log-input[type='date']::-webkit-date-and-time-value {
-  text-align: left;
+.date-picker__toggle svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--lm-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* The calendar is placed on the screen (fixed), not inside the dialog's
+   scrolling middle, so it sits above everything, the footer included.
+   datePicker.js sets its top and left from the field each time it opens. */
+.date-picker .date-picker__panel {
+  position: fixed;
+  right: auto;
+  gap: 8px;
+  width: 280px;
+  max-width: calc(100vw - 48px);
+  padding: 12px;
+}
+
+.date-picker__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.date-picker__title {
+  margin: 0;
+  font-weight: 800;
+}
+
+.date-picker__step {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.date-picker__weekdays,
+.date-picker__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.date-picker__weekdays {
+  color: var(--lm-label);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.date-picker__day {
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.date-picker__step:hover:not(:disabled),
+.date-picker__day:hover:not(:disabled) {
+  background: var(--hover-color);
+}
+
+/* Today: outlined. Picked: filled in the theme color. */
+.date-picker__day[aria-current='date'] {
+  border-color: var(--lm-accent);
+}
+
+.date-picker__day[aria-pressed='true'],
+.date-picker__day[aria-pressed='true']:hover {
+  background: var(--lm-accent);
+  color: #fff;
+}
+
+/* Future days (and paging past this month) can't be picked. */
+.date-picker__step:disabled,
+.date-picker__day:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 
 /* Search results, filled in by js/media/search.js */

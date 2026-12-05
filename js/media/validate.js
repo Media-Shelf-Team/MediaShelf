@@ -29,11 +29,23 @@ const STATUS_VALUES = Object.values(LOG_STATUS);
 // ---------------------------------------------------------------------------
 
 /**
+ * Turns a log date ('2026-10-21') into a local Date at midnight. Reading
+ * the parts by hand avoids new Date('2026-10-21'), which means UTC and can
+ * show the day before.
+ * @param {string} date 'YYYY-MM-DD'
+ * @return {Date}
+ */
+export function parseLogDate(date) {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/**
  * Formats a date as YYYY-MM-DD in the user's own time zone.
  * @param {Date} date The date to format.
  * @return {string}
  */
-function toLocalDateString(date) {
+export function toLocalDateString(date) {
   const year = String(date.getFullYear()).padStart(4, '0');
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

@@ -20,11 +20,12 @@ import {
 } from '../media/entries.js';
 import {createStatusLine} from './display.js';
 import {makeStarsClearable} from './stars.js';
+import {createDatePicker} from './datePicker.js';
 
 const modal = document.getElementById('log-modal');
 const form = modal.querySelector('.log-modal__form');
 const titleInput = modal.querySelector('#log-title');
-const dateInput = modal.querySelector('#log-date');
+const datePicker = createDatePicker(modal.querySelector('#log-date-value'));
 const manualButton = modal.querySelector('.log-modal__manual');
 const saveButton = modal.querySelector('.log-modal__btn--save');
 const saveLabel = saveButton.textContent;
@@ -102,8 +103,7 @@ function resetForm() {
   search.clear();
   saveStatus.clear();
   setManual(false);
-  dateInput.value = today;
-  dateInput.max = today;
+  datePicker.setDate(today, today); // no future days
 }
 
 /**

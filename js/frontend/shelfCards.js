@@ -3,6 +3,7 @@
 // innerHTML, because titles and creators come from outside APIs.
 import {MAX_RATING} from '../constants.js';
 import {categoryLabel, setCover, statusLabel} from './display.js';
+import {parseLogDate} from '../media/validate.js';
 import {createHeartIcon, favoriteTitle} from './favorite.js';
 
 /**
@@ -17,18 +18,6 @@ function make(tag, className, text) {
   el.className = className;
   if (text !== undefined) el.textContent = text;
   return el;
-}
-
-/**
- * Turns a log date ('2026-10-21') into a local Date at midnight. Reading
- * the parts by hand avoids new Date('2026-10-21'), which means UTC and can
- * show the day before.
- * @param {string} date 'YYYY-MM-DD'
- * @return {Date}
- */
-export function parseLogDate(date) {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day);
 }
 
 /**

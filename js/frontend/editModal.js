@@ -13,15 +13,21 @@
 import {signedInUser} from '../auth/signedInPage.js';
 import {deleteEntry, updateEntry} from '../database/entries.js';
 import {SHELF_CHANGED_EVENT} from '../constants.js';
-import {checkLogFields, parseRating, todayLocal} from '../media/validate.js';
+import {
+  checkLogFields,
+  parseLogDate,
+  parseRating,
+  todayLocal,
+} from '../media/validate.js';
 import {
   categoryLabel,
   createStatusLine,
   setCover,
   statusLabel,
 } from './display.js';
-import {buildStars, parseLogDate} from './shelfCards.js';
+import {buildStars} from './shelfCards.js';
 import {makeStarsClearable} from './stars.js';
+import {createDatePicker} from './datePicker.js';
 import {favoriteTitle, saveFavorite} from './favorite.js';
 
 const modal = document.getElementById('edit-modal');
@@ -36,7 +42,7 @@ const viewDate = document.getElementById('edit-view-date');
 const viewRating = document.getElementById('edit-view-rating');
 const viewNotes = document.getElementById('edit-view-notes');
 const viewNotesRow = document.getElementById('edit-view-notes-row');
-const dateInput = document.getElementById('edit-date');
+const datePicker = createDatePicker(document.getElementById('edit-date-value'));
 const notesInput = document.getElementById('edit-notes');
 const editButton = modal.querySelector('[data-edit-start]');
 const deleteButton = modal.querySelector('[data-edit-delete]');
@@ -131,8 +137,7 @@ function showEntry(entry) {
   form.querySelector(`input[name="status"][value="${entry.status}"]`).checked =
     true;
   stars.setRating(entry.rating);
-  dateInput.max = todayLocal();
-  dateInput.value = entry.date;
+  datePicker.setDate(entry.date, todayLocal()); // no future days
   notesInput.value = entry.notes || '';
 
   showDetails(entry);

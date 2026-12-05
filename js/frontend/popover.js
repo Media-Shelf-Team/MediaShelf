@@ -40,6 +40,7 @@ export function initPopover(popover) {
 
   popover.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || panel.hidden) return;
+    e.preventDefault(); // inside a dialog, Escape closes only the panel
     setOpen(false);
     toggle.focus();
   });

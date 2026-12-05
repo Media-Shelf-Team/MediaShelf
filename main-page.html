@@ -658,17 +658,35 @@
               </div>
             </fieldset>
 
-            <!-- The day it was watched/read/played. logModal.js sets it to
-                 today and stops future days (max). -->
+            <!-- The day it was watched/read/played: a button that opens our
+                 calendar (js/frontend/datePicker.js); the value is in the
+                 hidden input. logModal.js starts it on today and stops
+                 future days. -->
             <div class="log-field">
               <label class="log-label" for="log-date">Date</label>
-              <input
-                class="log-input"
-                id="log-date"
-                name="date"
-                type="date"
-                required
-              />
+              <div class="popover date-picker">
+                <input type="hidden" id="log-date-value" name="date" />
+                <button
+                  type="button"
+                  class="log-input popover__toggle date-picker__toggle"
+                  id="log-date"
+                  aria-expanded="false"
+                  aria-controls="log-date-panel"
+                >
+                  <span class="date-picker__text"></span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+                    <path d="M3.5 10h17M8 3v4M16 3v4" />
+                  </svg>
+                </button>
+                <div
+                  class="popover__panel date-picker__panel"
+                  id="log-date-panel"
+                  role="group"
+                  aria-label="Choose a date"
+                  hidden
+                ></div>
+              </div>
             </div>
           </div>
 
@@ -845,16 +863,34 @@
                 </div>
               </fieldset>
 
-              <!-- The day it was watched/read/played. editModal.js stops future days (max). -->
+              <!-- The day it was watched/read/played: a calendar button
+                   (js/frontend/datePicker.js); the value is in the hidden
+                   input. editModal.js stops future days. -->
               <div class="log-field">
                 <label class="log-label" for="edit-date">Date</label>
-                <input
-                  class="log-input"
-                  id="edit-date"
-                  name="date"
-                  type="date"
-                  required
-                />
+                <div class="popover date-picker">
+                  <input type="hidden" id="edit-date-value" name="date" />
+                  <button
+                    type="button"
+                    class="log-input popover__toggle date-picker__toggle"
+                    id="edit-date"
+                    aria-expanded="false"
+                    aria-controls="edit-date-panel"
+                  >
+                    <span class="date-picker__text"></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+                      <path d="M3.5 10h17M8 3v4M16 3v4" />
+                    </svg>
+                  </button>
+                  <div
+                    class="popover__panel date-picker__panel"
+                    id="edit-date-panel"
+                    role="group"
+                    aria-label="Choose a date"
+                    hidden
+                  ></div>
+                </div>
               </div>
             </div>
 
