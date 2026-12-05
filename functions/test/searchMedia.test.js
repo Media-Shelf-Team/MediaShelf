@@ -10,6 +10,7 @@ const {
 } = require('./helpers.js');
 const tmdb = require('../adapters/tmdb.js');
 const openlibrary = require('../adapters/openlibrary.js');
+const musicbrainz = require('../adapters/musicbrainz.js');
 
 const fn = functions.searchMedia;
 
@@ -282,5 +283,33 @@ describe('searchMedia paging', () => {
     assert.strictEqual(again.fromCache, true);
     assert.strictEqual(again.hasMore, true);
     assert.strictEqual(api.mock.callCount(), 2); // came from the cache
+  });
+});
+
+// MusicBrainz allows 1 call per second. A search that comes too soon waits
+// for its turn (up to 3 seconds) instead of failing.
+describe('searchMedia MusicBrainz turns', () => {
+  beforeEach(clearFirestore);
+  afterEach(() => mock.restoreAll());
+
+  test('a search right after another waits, then works', async () => {
+    const api = mock.method(musicbrainz, 'search', async () => []);
+    await db.doc('rateLimits/musicbrainz').set({lastCallAt: Date.now()});
+
+    const started = Date.now();
+    await callAs(fn, 'alice', {category: 'music', query: 'star'});
+    assert.ok(Date.now() - started >= 900, 'waited for its turn');
+    assert.strictEqual(api.mock.callCount(), 1);
+  });
+
+  test('stops when the queue is longer than 3 seconds', async () => {
+    const api = mock.method(musicbrainz, 'search', async () => []);
+    await db.doc('rateLimits/musicbrainz').set({lastCallAt: Date.now() + 5000});
+
+    await assert.rejects(
+      callAs(fn, 'alice', {category: 'music', query: 'star'}),
+      hasError('resource-exhausted'),
+    );
+    assert.strictEqual(api.mock.callCount(), 0);
   });
 });
