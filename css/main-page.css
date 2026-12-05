@@ -840,8 +840,9 @@
 
 .media-item:hover .cover__glow,
 .media-item:focus-within .cover__glow {
-  opacity: 0.5;
-  transform: scale(1.05);
+  /* A bit bigger than the cover, but inside the gap between cards. */
+  opacity: 0.6;
+  transform: scale(1.06);
 }
 
 @media (prefers-reduced-motion: reduce) {
