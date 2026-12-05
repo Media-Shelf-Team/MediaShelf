@@ -8,8 +8,10 @@ import {
   getCountFromServer,
   getDocs,
   limit,
+  orderBy,
   query,
   setDoc,
+  startAfter,
   where,
 } from 'firebase/firestore';
 import {createTestEnv} from './helpers.js';
@@ -307,6 +309,20 @@ test('a stranger cannot read your friends list entries', async () => {
 test('the owner can list their friends with a limit', async () => {
   const ref = collection(dbAs('frank'), 'users/frank/friends');
   await assertSucceeds(getDocs(query(ref, limit(100))));
+});
+
+// The Friends page reads newest friends first, 100 at a time.
+test('the owner can page through their friends, newest first', async () => {
+  const ref = collection(dbAs('frank'), 'users/frank/friends');
+  const first = await assertSucceeds(
+    getDocs(query(ref, orderBy('since', 'desc'), limit(100))),
+  );
+  const lastDoc = first.docs[first.docs.length - 1];
+  await assertSucceeds(
+    getDocs(
+      query(ref, orderBy('since', 'desc'), startAfter(lastDoc), limit(100)),
+    ),
+  );
 });
 
 test('the owner cannot list their friends without a limit', async () => {

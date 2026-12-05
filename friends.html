@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en" data-auth="pending">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="author" content="The Media Shelf Team" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="js/applyTheme.js"></script>
+    <script src="js/applyAccent.js"></script>
+    <link rel="stylesheet" href="css/theme.css" />
+    <!-- main-page.css for the avatar menu, modal.css for the confirm
+         pop-up. -->
+    <link rel="stylesheet" href="css/main-page.css" />
+    <link rel="stylesheet" href="css/modal.css" />
+    <link rel="stylesheet" href="css/friends.css" />
+
+    <title>MediaShelf | Friends</title>
+  </head>
+  <body id="friends-page">
+    <header class="site-header">
+      <div class="site-header__inner container">
+        <a class="logo" href="index.html">Media Shelf</a>
+
+        <nav class="site-nav" aria-label="Main">
+          <a class="site-nav__link" href="main-page.html">My Shelf</a>
+          <a class="site-nav__link" href="#" aria-current="page">Friends</a>
+        </nav>
+
+        <div class="user-menu">
+          <button
+            type="button"
+            class="avatar-btn"
+            id="user-menu-button"
+            aria-label="Account menu"
+            aria-expanded="false"
+            aria-controls="user-menu-panel"
+          >
+            <img class="avatar-btn__img" alt="" />
+            <span class="avatar-btn__caret" aria-hidden="true"></span>
+          </button>
+
+          <div class="user-menu__panel" id="user-menu-panel" hidden>
+            <div class="user-menu__header">
+              <img class="user-menu__avatar" alt="" />
+              <div>
+                <!-- Filled in by js/frontend/headerProfile.js -->
+                <p class="user-menu__name"></p>
+                <p class="user-menu__handle"></p>
+              </div>
+            </div>
+            <hr class="user-menu__rule" />
+            <!-- Theme picker: js/frontend/themePicker.js -->
+            <fieldset class="user-menu__theme">
+              <legend class="user-menu__theme-label">Theme</legend>
+              <div class="theme-picker">
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="menu-theme"
+                    value="system"
+                    data-theme-choice
+                  />
+                  System
+                </label>
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="menu-theme"
+                    value="light"
+                    data-theme-choice
+                  />
+                  Light
+                </label>
+                <label class="theme-picker__option">
+                  <input
+                    type="radio"
+                    name="menu-theme"
+                    value="dark"
+                    data-theme-choice
+                  />
+                  Dark
+                </label>
+              </div>
+            </fieldset>
+            <hr class="user-menu__rule" />
+            <!-- js/auth/signedInPage.js signs out on any .logout-button -->
+            <button
+              type="button"
+              class="user-menu__item user-menu__item--danger logout-button"
+            >
+              Log out
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Filled in by js/frontend/friendsPage.js -->
+    <main class="friends-page container">
+      <h1 class="display-title">Friends</h1>
+
+      <!-- ADD A FRIEND -->
+      <section class="side-card" aria-labelledby="add-title">
+        <h2 class="side-card__title" id="add-title">Add a friend</h2>
+        <form class="add-friend" id="add-friend-form" novalidate>
+          <label class="sr-only" for="add-friend-username">Username</label>
+          <input
+            class="field-input add-friend__input"
+            id="add-friend-username"
+            type="text"
+            placeholder="Their exact username"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="30"
+            required
+          />
+          <button type="submit" class="btn btn--primary">Send request</button>
+        </form>
+        <p class="status-line" id="add-status" role="status" hidden></p>
+      </section>
+
+      <!-- REQUESTS -->
+      <section class="side-card" aria-labelledby="requests-title">
+        <h2 class="side-card__title" id="requests-title">Friend requests</h2>
+
+        <h3 class="friends-page__subtitle">Received</h3>
+        <ul class="person-list" id="incoming-list" hidden></ul>
+        <p class="side-card__empty" id="incoming-empty" hidden>
+          No requests right now.
+        </p>
+
+        <h3 class="friends-page__subtitle">Sent</h3>
+        <ul class="person-list" id="sent-list" hidden></ul>
+        <p class="side-card__empty" id="sent-empty" hidden>
+          You have no pending requests.
+        </p>
+
+        <p class="status-line" id="requests-status" role="status" hidden></p>
+      </section>
+
+      <!-- ALL FRIENDS -->
+      <section class="side-card" aria-labelledby="all-friends-title">
+        <h2 class="side-card__title" id="all-friends-title">
+          Your friends
+          <span class="side-card__count" id="all-friends-count"></span>
+        </h2>
+        <label class="sr-only" for="friends-search">Search your friends</label>
+        <input
+          class="field-input friends-search"
+          id="friends-search"
+          type="search"
+          placeholder="Search your friends by name or username"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="30"
+        />
+        <ul class="person-list" id="all-friends-list" hidden></ul>
+        <p class="side-card__empty" id="all-friends-empty" hidden>
+          No friends yet. Send a request above to get started.
+        </p>
+        <p class="side-card__empty" id="friends-no-match" hidden></p>
+        <div class="load-more">
+          <button
+            id="friends-load-more"
+            type="button"
+            class="btn btn--outline"
+            hidden
+          >
+            Load more
+          </button>
+        </div>
+        <p class="status-line" id="all-friends-status" role="status" hidden></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner container">
+        <p><strong>Media Shelf</strong> &copy; 2026</p>
+        <ul class="site-footer__links">
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </div>
+    </footer>
+
+    <!-- Confirm pop-up for Remove (js/frontend/confirmDialog.js). Uses the
+         Log Media modal's frame and buttons, so it matches the other
+         dialogs. -->
+    <dialog
+      class="log-modal confirm-dialog"
+      id="confirm-dialog"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
+    >
+      <form class="log-modal__form" method="dialog">
+        <div class="confirm-dialog__body">
+          <h2 class="log-modal__title" id="confirm-dialog-title"></h2>
+          <p class="confirm-dialog__message" id="confirm-dialog-message"></p>
+        </div>
+        <footer class="log-modal__footer">
+          <div class="log-modal__actions">
+            <button
+              type="submit"
+              value="cancel"
+              class="log-modal__btn log-modal__btn--cancel"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              value="confirm"
+              class="log-modal__btn log-modal__btn--danger-solid"
+              id="confirm-dialog-confirm"
+            ></button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+
+    <script src="js/frontend/mainPage.js"></script>
+    <script type="module" src="js/auth/signedInPage.js"></script>
+    <script type="module" src="js/frontend/headerProfile.js"></script>
+    <script type="module" src="js/frontend/friendsPage.js"></script>
+    <script type="module" src="js/frontend/themePicker.js"></script>
+  </body>
+</html>

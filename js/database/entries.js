@@ -102,7 +102,7 @@ export async function listEntries(uid, options = {}) {
  *
  * The rules deny any list without limit() <= 100, and a plain count query
  * has no limit, so this counts at most MAX_QUERY_LIMIT logs. When `capped`
- * is true, show it as "100+".
+ * is true, show it as "99+" (countText() in js/frontend/display.js).
  *
  * Use one filter at a time: category and since together would need another
  * composite index.

@@ -1,0 +1,120 @@
+// The friends part of My Shelf:
+//   - the Friend Requests card (incoming requests, Accept / Decline), which
+//     is hidden when there are none
+//   - the Friends card (count, the first FRIENDS_PREVIEW_COUNT friends,
+//     "See all friends")
+//   - the Friends number in the profile stats
+//
+// It waits for signedInUserReady from the page guard, like shelfData.js.
+import {signedInUserReady} from '../auth/signedInPage.js';
+import {listFriends, listIncomingRequests} from '../database/friends.js';
+import {getFriendErrorMessage, respondToFriendRequest} from '../functions.js';
+import {FRIENDS_PREVIEW_COUNT, MAX_QUERY_LIMIT} from '../constants.js';
+import {countText, createStatusLine} from './display.js';
+import {
+  createFriendTile,
+  createRequestRow,
+  showPeople,
+} from './friendsDisplay.js';
+
+const requestsCard = document.getElementById('requests-card');
+const requestsBadge = document.getElementById('requests-count');
+const requestsList = document.getElementById('requests-list');
+const requestsStatus = createStatusLine(
+  document.getElementById('requests-status'),
+);
+
+const friendsCount = document.getElementById('friends-count');
+const friendsList = document.getElementById('friends-preview');
+const friendsEmpty = document.getElementById('friends-empty');
+const friendsStatus = createStatusLine(
+  document.getElementById('friends-status'),
+);
+const friendsStat = document.getElementById('stat-friends');
+
+/**
+ * Shows the friend count in the Friends card and the profile stats.
+ * @param {{count: number, capped: boolean}} result
+ */
+function showFriendCount(result) {
+  const text = countText(result);
+  friendsCount.textContent = text;
+  friendsStat.textContent = text;
+}
+
+/**
+ * Loads the Friends card and the Friends stat.
+ * @param {string} uid The signed-in user's ID.
+ */
+async function loadFriends(uid) {
+  try {
+    // The first page is enough: the card shows a few friends, and the count
+    // shows "99+" when there's more than one page.
+    const {friends, hasMore} = await listFriends(uid);
+    showFriendCount({count: friends.length, capped: hasMore});
+    showPeople(
+      friendsList,
+      friendsEmpty,
+      friends.slice(0, FRIENDS_PREVIEW_COUNT),
+      createFriendTile,
+    );
+    friendsStatus.clear();
+  } catch (error) {
+    console.error('My Shelf: could not load friends', error);
+    friendsStatus.error("Couldn't load your friends.");
+  }
+}
+
+/**
+ * Accepts or declines a request, then reloads the cards it changes.
+ * Errors show in the requests card and are thrown again, so the row's
+ * buttons come back on.
+ * @param {string} uid The signed-in user's ID.
+ * @param {string} fromUid Who sent the request.
+ * @param {boolean} accept true to accept, false to decline.
+ */
+async function answerRequest(uid, fromUid, accept) {
+  requestsStatus.clear();
+  try {
+    await respondToFriendRequest(fromUid, accept);
+  } catch (error) {
+    requestsStatus.error(getFriendErrorMessage(error));
+    throw error;
+  }
+  await loadRequests(uid);
+  if (accept) await loadFriends(uid);
+}
+
+/**
+ * Loads the Friend Requests card. The card stays hidden when there are no
+ * requests.
+ * @param {string} uid The signed-in user's ID.
+ */
+async function loadRequests(uid) {
+  let requests;
+  try {
+    requests = await listIncomingRequests(uid);
+  } catch (error) {
+    console.error('My Shelf: could not load friend requests', error);
+    requestsCard.hidden = true;
+    return;
+  }
+
+  requestsCard.hidden = requests.length === 0;
+  requestsBadge.textContent = countText({
+    count: requests.length,
+    capped: requests.length >= MAX_QUERY_LIMIT,
+  });
+  showPeople(requestsList, null, requests, (person) =>
+    createRequestRow(person, {
+      onAccept: () => answerRequest(uid, person.uid, true),
+      onDecline: () => answerRequest(uid, person.uid, false),
+    }),
+  );
+}
+
+signedInUserReady.then((user) => {
+  if (!user) return;
+  loadRequests(user.uid);
+  loadFriends(user.uid);
+});

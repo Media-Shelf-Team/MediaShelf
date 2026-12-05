@@ -3,7 +3,12 @@
 //
 // Everything here sets text with textContent and attaches listeners with
 // addEventListener, never HTML strings or inline handlers (see .eslintrc.js).
-import {AVATAR_IDS, CATEGORY_LABELS, LOG_STATUS_LABELS} from '../constants.js';
+import {
+  AVATAR_IDS,
+  CATEGORY_LABELS,
+  LOG_STATUS_LABELS,
+  MAX_QUERY_LIMIT,
+} from '../constants.js';
 
 // ---------------------------------------------------------------------------
 // Labels
@@ -25,6 +30,16 @@ export function categoryLabel(category) {
  */
 export function statusLabel(status) {
   return LOG_STATUS_LABELS[status] || status;
+}
+
+/**
+ * A count as shown on the page. Counts stop at the query limit (100), so a
+ * capped count means "100 or more" and is shown as "99+".
+ * @param {{count: number, capped: boolean}} result e.g. from countEntries().
+ * @return {string}
+ */
+export function countText({count, capped}) {
+  return capped ? `${MAX_QUERY_LIMIT - 1}+` : String(count);
 }
 
 // ---------------------------------------------------------------------------

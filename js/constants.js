@@ -27,6 +27,9 @@ export const FORGOT_PASSWORD_PAGE = 'forgot-password.html';
 // For signed-in users whose profile was never created (see finishSignup.js).
 export const FINISH_SIGNUP_PAGE = 'finish-signup.html';
 
+// How many friends the Friends card on My Shelf shows before "See all".
+export const FRIENDS_PREVIEW_COUNT = 8;
+
 // media categories (Make sure these match functions/lib/validate.js)
 // The first part of a log's ID, e.g. movie_603 or show_1396.
 export const CATEGORIES = Object.freeze({

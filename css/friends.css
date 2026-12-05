@@ -1,0 +1,311 @@
+/* css/friends.css
+ * Friends: the sidebar on My Shelf (Friend requests and Friends cards) and
+ * the Friends page (friends.html). The cards, rows and tiles are shared by
+ * both. Colors and fonts come from css/theme.css, which must be loaded
+ * first.
+ */
+
+/* ---------- My Shelf: sidebar next to the shelf ---------- */
+/* The profile card already spans every column, so the page only needs a
+   second column. The sidebar comes before the shelf in the HTML, so on
+   small screens it sits above the shelf; on wide screens it moves to the
+   right of it. */
+#main-page .page {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+
+.sidebar {
+  display: grid;
+  gap: 24px;
+  grid-column: 2;
+  grid-row: 2;
+}
+
+/* ---------- Cards ---------- */
+.side-card {
+  padding: 26px;
+  border: 1px solid var(--secondary-color);
+  border-radius: var(--radius-card);
+  background: var(--surface-color);
+}
+
+.side-card__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* "Friends 12": the count next to the title. */
+.side-card__count {
+  color: var(--placeholder-color);
+  font-size: 1.15rem;
+}
+
+/* The red number next to "Friend requests". Always red, like other
+   attention markers. */
+.count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--danger-color);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.side-card__empty {
+  color: var(--placeholder-color);
+  font-size: 0.95rem;
+}
+
+.side-card__link {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--accent-text-color);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.side-card__link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Rows (requests and the Friends page list) ---------- */
+.person-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.person-row + .person-row {
+  border-top: 1px solid var(--line-color);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.person__avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--empty);
+  object-fit: cover;
+}
+
+.person__text {
+  min-width: 0;
+}
+
+.person__name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person__handle,
+.person__meta {
+  color: var(--placeholder-color);
+  font-size: 0.85rem;
+}
+
+.person-row__actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* Square Accept (check) and Decline (X) buttons. */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--line-color);
+  border-radius: 10px;
+  background: var(--surface-color);
+  color: var(--header-text-color);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--hover-color);
+}
+
+.icon-btn--accept {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--on-primary-color);
+}
+
+.icon-btn--accept:hover {
+  background: var(--tertiary-color);
+}
+
+.icon-btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pending-tag {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--hover-color);
+  color: var(--placeholder-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Smaller outline button, for Remove in each row. */
+.btn--small {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.btn--small:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* ---------- Friends card grid on My Shelf ---------- */
+.friend-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 10px;
+}
+
+.friend-tile {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.friend-tile__avatar {
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--empty);
+  object-fit: cover;
+}
+
+.friend-tile__name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Friends page ---------- */
+.friends-page {
+  display: grid;
+  flex: 1 0 auto;
+  gap: 24px;
+  max-width: 760px;
+  padding-block: 34px 56px;
+}
+
+.friends-page__subtitle {
+  margin: 18px 0 4px;
+  color: var(--placeholder-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.friends-page__subtitle:first-of-type {
+  margin-top: 0;
+}
+
+.friends-search {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.add-friend {
+  display: flex;
+  gap: 12px;
+}
+
+.add-friend__input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Confirm pop-up ---------- */
+.confirm-dialog {
+  width: min(460px, calc(100vw - 2rem));
+}
+
+.confirm-dialog__body {
+  padding: 28px 30px 22px;
+}
+
+.confirm-dialog__message {
+  margin-top: 12px;
+  color: var(--placeholder-color);
+}
+
+/* ---------- Tablet and mobile: one column ---------- */
+@media (max-width: 1000px) {
+  #main-page .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .side-card {
+    padding: 20px;
+  }
+
+  .add-friend {
+    flex-direction: column;
+  }
+
+  .friends-page {
+    padding-block: 20px 40px;
+  }
+}

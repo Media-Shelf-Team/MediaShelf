@@ -7,6 +7,12 @@ import {functions} from './firebase-config.js';
 const createUserProfileCallable = httpsCallable(functions, 'createUserProfile');
 const searchMediaCallable = httpsCallable(functions, 'searchMedia');
 const addMediaEntryCallable = httpsCallable(functions, 'addMediaEntry');
+const sendFriendRequestCallable = httpsCallable(functions, 'sendFriendRequest');
+const respondToFriendRequestCallable = httpsCallable(
+  functions,
+  'respondToFriendRequest',
+);
+const removeFriendCallable = httpsCallable(functions, 'removeFriend');
 
 // ---------------------------------------------------------------------------
 // Calls
@@ -66,6 +72,38 @@ export async function addMediaEntry(entry) {
   return result.data;
 }
 
+/**
+ * Asks another user, by their exact username, to be friends. If they had
+ * already asked the signed-in user, the two become friends right away.
+ * @param {string} username Lowercase username, 3-30 characters.
+ * @return {Promise<{status: string}>} status is 'sent' (waiting for them)
+ *     or 'accepted' (now friends).
+ */
+export async function sendFriendRequest(username) {
+  const result = await sendFriendRequestCallable({username});
+  return result.data;
+}
+
+/**
+ * Accepts or declines a friend request sent to the signed-in user.
+ * @param {string} fromUid Who sent the request.
+ * @param {boolean} accept true to accept, false to decline.
+ * @return {Promise<{status: string}>} 'accepted' or 'declined'.
+ */
+export async function respondToFriendRequest(fromUid, accept) {
+  const result = await respondToFriendRequestCallable({fromUid, accept});
+  return result.data;
+}
+
+/**
+ * Ends a friendship, for both users.
+ * @param {string} friendUid The friend to remove.
+ * @return {Promise<void>}
+ */
+export async function removeFriend(friendUid) {
+  await removeFriendCallable({friendUid});
+}
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
@@ -113,4 +151,33 @@ export function getMediaErrorMessage(error) {
     return error.message;
   }
   return MEDIA_ERROR_BY_CODE[code] || GENERIC_MEDIA_ERROR;
+}
+
+// Messages for the friend functions' errors, by details.reason. Anything
+// not listed gets GENERIC_FRIEND_ERROR.
+const FRIEND_ERROR_BY_REASON = {
+  'user-not-found': 'No user has that username.',
+  'self-request': "You can't send a friend request to yourself.",
+  'already-friends': "You're already friends.",
+  'already-sent': 'You already sent them a friend request.',
+  'request-not-found': 'That friend request no longer exists.',
+  'no-profile': 'Please finish setting up your profile first.',
+};
+const GENERIC_FRIEND_ERROR = 'Something went wrong. Please try again.';
+
+/**
+ * A user-friendly message for a sendFriendRequest, respondToFriendRequest
+ * or removeFriend error.
+ * @param {Object} error The error thrown by one of those functions.
+ * @return {string}
+ */
+export function getFriendErrorMessage(error) {
+  const reason = getFunctionErrorReason(error);
+  if (reason && FRIEND_ERROR_BY_REASON[reason]) {
+    return FRIEND_ERROR_BY_REASON[reason];
+  }
+  if (error && error.code === 'functions/unauthenticated') {
+    return 'Please sign in again.';
+  }
+  return GENERIC_FRIEND_ERROR;
 }

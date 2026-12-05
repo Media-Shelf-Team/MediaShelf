@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/main-page.css" />
     <link rel="stylesheet" href="css/modal.css" />
     <link rel="stylesheet" href="css/cust-and-settings.css" />
+    <link rel="stylesheet" href="css/friends.css" />
 
     <title>MediaShelf | My Shelf Page</title>
   </head>
@@ -32,6 +33,7 @@
 
         <nav class="site-nav" aria-label="Main">
           <a class="site-nav__link" href="#" aria-current="page">My Shelf</a>
+          <a class="site-nav__link" href="friends.html">Friends</a>
           <a class="site-nav__link" href="social-page.html" hidden>Social</a>
         </nav>
 
@@ -145,6 +147,11 @@
                 <span class="stats__label">Logged</span>
               </li>
               <li>
+                <!-- Filled in by js/frontend/friendsSidebar.js -->
+                <span class="stats__num" id="stat-friends">&ndash;</span>
+                <span class="stats__label">Friends</span>
+              </li>
+              <li>
                 <span class="stats__num" id="stat-this-month">&ndash;</span>
                 <span class="stats__label">This month</span>
               </li>
@@ -175,6 +182,41 @@
           </div>
         </div>
       </section>
+
+      <!-- SIDEBAR: right of the shelf; above it on small screens.
+           Filled in by js/frontend/friendsSidebar.js. Each card is its own
+           section, so more cards (Favorites, Shelf breakdown) can be added
+           between Friend requests and Friends. -->
+      <aside class="sidebar" aria-label="Friends">
+        <section
+          class="side-card"
+          id="requests-card"
+          aria-labelledby="requests-title"
+          hidden
+        >
+          <h2 class="side-card__title" id="requests-title">
+            Friend requests
+            <span class="count-badge" id="requests-count"></span>
+          </h2>
+          <ul class="person-list" id="requests-list"></ul>
+          <p class="status-line" id="requests-status" role="status" hidden></p>
+        </section>
+
+        <section class="side-card" aria-labelledby="friends-title">
+          <h2 class="side-card__title" id="friends-title">
+            Friends
+            <span class="side-card__count" id="friends-count"></span>
+          </h2>
+          <ul class="friend-grid" id="friends-preview" hidden></ul>
+          <p class="side-card__empty" id="friends-empty" hidden>
+            No friends yet. Add someone by their username.
+          </p>
+          <p class="status-line" id="friends-status" role="status" hidden></p>
+          <a class="side-card__link" href="friends.html">
+            See all friends <span aria-hidden="true">&rarr;</span>
+          </a>
+        </section>
+      </aside>
 
       <!-- SHELF -->
       <!-- Filled in by js/frontend/shelf.js. data-view is 'grid' or 'list'. -->
@@ -1181,6 +1223,7 @@
     <script type="module" src="js/frontend/custAndSettingsModal.js"></script>
     <script type="module" src="js/auth/signedInPage.js"></script>
     <script type="module" src="js/frontend/shelfData.js"></script>
+    <script type="module" src="js/frontend/friendsSidebar.js"></script>
     <!-- shelf.js also loads editModal.js -->
     <script type="module" src="js/frontend/shelf.js"></script>
     <script type="module" src="js/frontend/themePicker.js"></script>

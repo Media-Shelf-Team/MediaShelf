@@ -20,7 +20,7 @@
 import {signedInUser, signedInUserReady} from '../auth/signedInPage.js';
 import {countEntries, listEntries} from '../database/entries.js';
 import {CATEGORY_LABELS, SHELF_CHANGED_EVENT} from '../constants.js';
-import {createStatusLine} from './display.js';
+import {countText, createStatusLine} from './display.js';
 import {buildEmptyState, buildSection, monthTitle} from './shelfCards.js';
 import {openEditModal} from './editModal.js';
 
@@ -85,7 +85,7 @@ async function loadEntries(fresh) {
 }
 
 /**
- * Fills in the number on each chip ("100+" at the query limit).
+ * Fills in the number on each chip ("99+" at the query limit).
  */
 async function loadChipCounts() {
   await Promise.all(
@@ -94,8 +94,7 @@ async function loadChipCounts() {
       const result = await countEntries(signedInUser.uid, {
         category: category || undefined,
       });
-      const text = result.capped ? `${result.count}+` : String(result.count);
-      chip.querySelector('.chip__count').textContent = text;
+      chip.querySelector('.chip__count').textContent = countText(result);
     }),
   );
 }

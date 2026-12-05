@@ -1,0 +1,221 @@
+// Builds the rows and tiles for friends and friend requests. Used by the
+// Friends card and Friend Requests card on My Shelf (friendsSidebar.js) and
+// by the Friends page (friendsPage.js).
+//
+// A "person" is what js/database/friends.js returns: a user's public card
+// plus their uid, e.g. {uid, displayName, username, avatarId, sentAt}.
+//
+// Everything is built with createElement and textContent (see
+// .eslintrc.js).
+import {avatarSrc} from './display.js';
+
+// ---------------------------------------------------------------------------
+// Small pieces
+// ---------------------------------------------------------------------------
+
+/**
+ * Creates an element with a class and, optionally, text.
+ * @param {string} tag e.g. 'p'.
+ * @param {string} className The class to give it.
+ * @param {string=} text Its text.
+ * @return {HTMLElement}
+ */
+function createEl(tag, className, text) {
+  const el = document.createElement(tag);
+  el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+/**
+ * A round avatar picture. alt is '' because the name is shown next to it.
+ * @param {string} avatarId One of AVATAR_IDS.
+ * @param {string} className The class to give it.
+ * @return {HTMLImageElement}
+ */
+function createAvatar(avatarId, className) {
+  const img = createEl('img', className);
+  img.src = avatarSrc(avatarId);
+  img.alt = '';
+  img.loading = 'lazy';
+  return img;
+}
+
+/**
+ * "@username", or '' for a card made before usernames were on the card.
+ * @param {Object} person From js/database/friends.js.
+ * @return {string}
+ */
+function handleText(person) {
+  return person.username ? `@${person.username}` : '';
+}
+
+/**
+ * When a request was sent: "Sent today", "Sent yesterday", "Sent 3 days
+ * ago".
+ * @param {?Date} sentAt null while the server time isn't in yet.
+ * @return {string}
+ */
+export function sentText(sentAt) {
+  if (!sentAt) return 'Sent just now';
+  const oneDay = 24 * 60 * 60 * 1000;
+  const daysAgo = Math.round((Date.now() - sentAt.getTime()) / oneDay);
+  const relative = new Intl.RelativeTimeFormat(undefined, {numeric: 'auto'});
+  return `Sent ${relative.format(-daysAgo, 'day')}`;
+}
+
+/**
+ * A small square button with an icon: a check mark or an X.
+ * @param {string} icon 'check' or 'cross'.
+ * @param {string} label What the button does, for screen readers.
+ * @param {string} className The class to give it.
+ * @return {HTMLButtonElement}
+ */
+function createIconButton(icon, label, className) {
+  const button = createEl('button', className);
+  button.type = 'button';
+  button.setAttribute('aria-label', label);
+
+  const svgNs = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNs, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(svgNs, 'path');
+  path.setAttribute(
+    'd',
+    icon === 'check' ? 'M5 12.5l4.5 4.5L19 7' : 'M6 6l12 12M18 6L6 18',
+  );
+  svg.append(path);
+  button.append(svg);
+  return button;
+}
+
+/**
+ * Runs a button's action with every given button turned off, so it can't
+ * be clicked twice. The buttons come back on only if the action fails (on
+ * success the list is reloaded and the row replaced).
+ * @param {HTMLButtonElement[]} buttons The row's buttons.
+ * @param {function(): Promise<*>} action What the click does.
+ */
+async function runOnce(buttons, action) {
+  buttons.forEach((b) => (b.disabled = true));
+  try {
+    await action();
+  } catch (error) {
+    buttons.forEach((b) => (b.disabled = false));
+  }
+}
+
+/**
+ * Avatar, name and @username, side by side.
+ * @param {Object} person From js/database/friends.js.
+ * @param {string=} extraText A second small line, e.g. "Sent 2 days ago".
+ * @return {HTMLElement}
+ */
+function createPersonInfo(person, extraText) {
+  const info = createEl('div', 'person');
+  info.append(createAvatar(person.avatarId, 'person__avatar'));
+
+  const text = createEl('div', 'person__text');
+  text.append(createEl('p', 'person__name', person.displayName));
+  const handle = handleText(person);
+  if (handle) text.append(createEl('p', 'person__handle', handle));
+  if (extraText) text.append(createEl('p', 'person__meta', extraText));
+  info.append(text);
+
+  return info;
+}
+
+// ---------------------------------------------------------------------------
+// Rows and tiles
+// ---------------------------------------------------------------------------
+
+/**
+ * An incoming friend request with Accept (check) and Decline (X) buttons.
+ * Each handler should throw if it fails, so the buttons come back on.
+ * @param {Object} person The sender.
+ * @param {{onAccept: function(): Promise<*>,
+ *     onDecline: function(): Promise<*>}} handlers
+ * @return {HTMLLIElement}
+ */
+export function createRequestRow(person, handlers) {
+  const row = createEl('li', 'person-row');
+  row.append(createPersonInfo(person, sentText(person.sentAt)));
+
+  const accept = createIconButton(
+    'check',
+    `Accept friend request from ${person.displayName}`,
+    'icon-btn icon-btn--accept',
+  );
+  const decline = createIconButton(
+    'cross',
+    `Decline friend request from ${person.displayName}`,
+    'icon-btn',
+  );
+  const buttons = [accept, decline];
+  accept.addEventListener('click', () => runOnce(buttons, handlers.onAccept));
+  decline.addEventListener('click', () => runOnce(buttons, handlers.onDecline));
+
+  const actions = createEl('div', 'person-row__actions');
+  actions.append(accept, decline);
+  row.append(actions);
+  return row;
+}
+
+/**
+ * A friend request the signed-in user sent, marked Pending.
+ * @param {Object} person Who it was sent to.
+ * @return {HTMLLIElement}
+ */
+export function createSentRow(person) {
+  const row = createEl('li', 'person-row');
+  row.append(createPersonInfo(person, sentText(person.sentAt)));
+  row.append(createEl('span', 'pending-tag', 'Pending'));
+  return row;
+}
+
+/**
+ * A friend with a Remove button. onRemove should throw if it fails (or is
+ * cancelled), so the button comes back on.
+ * @param {Object} person The friend.
+ * @param {function(): Promise<*>} onRemove What Remove does.
+ * @return {HTMLLIElement}
+ */
+export function createFriendRow(person, onRemove) {
+  const row = createEl('li', 'person-row');
+  row.append(createPersonInfo(person));
+
+  const remove = createEl('button', 'btn btn--outline btn--small', 'Remove');
+  remove.type = 'button';
+  remove.setAttribute('aria-label', `Remove ${person.displayName}`);
+  remove.addEventListener('click', () => runOnce([remove], onRemove));
+
+  row.append(remove);
+  return row;
+}
+
+/**
+ * A friend in the Friends card's grid: avatar with the name under it.
+ * @param {Object} person The friend.
+ * @return {HTMLLIElement}
+ */
+export function createFriendTile(person) {
+  const tile = createEl('li', 'friend-tile');
+  tile.append(createAvatar(person.avatarId, 'friend-tile__avatar'));
+  tile.append(createEl('span', 'friend-tile__name', person.displayName));
+  tile.title = handleText(person) || person.displayName;
+  return tile;
+}
+
+/**
+ * Fills a list with one item per person, or shows its empty message.
+ * @param {HTMLElement} listEl The <ul>.
+ * @param {?HTMLElement} emptyEl Shown when there's nobody; may be null.
+ * @param {Array<Object>} people From js/database/friends.js.
+ * @param {function(Object): HTMLElement} buildItem e.g. createSentRow.
+ */
+export function showPeople(listEl, emptyEl, people, buildItem) {
+  listEl.replaceChildren(...people.map(buildItem));
+  listEl.hidden = people.length === 0;
+  if (emptyEl) emptyEl.hidden = people.length > 0;
+}

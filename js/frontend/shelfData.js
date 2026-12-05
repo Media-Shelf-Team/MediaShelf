@@ -6,7 +6,7 @@
 import {signedInUserReady} from '../auth/signedInPage.js';
 import {getBio, getUserCard, getUsername} from '../database/profile.js';
 import {countEntries} from '../database/entries.js';
-import {avatarSrc} from './display.js';
+import {avatarSrc, countText} from './display.js';
 import {todayLocal} from '../media/validate.js';
 import {PROFILE_CHANGED_EVENT, SHELF_CHANGED_EVENT} from '../constants.js';
 
@@ -35,15 +35,6 @@ function joinedText(user) {
     year: 'numeric',
   });
   return `Joined ${monthAndYear}`;
-}
-
-/**
- * A stat as shown on the page: "100+" when the count hit the query limit.
- * @param {{count: number, capped: boolean}} result From countEntries().
- * @return {string}
- */
-function statText({count, capped}) {
-  return capped ? `${count}+` : String(count);
 }
 
 /**
@@ -110,8 +101,8 @@ async function loadStats(uid) {
     countEntries(uid),
     countEntries(uid, {since: firstOfMonth}),
   ]);
-  setText('#stat-logged', statText(logged));
-  setText('#stat-this-month', statText(thisMonth));
+  setText('#stat-logged', countText(logged));
+  setText('#stat-this-month', countText(thisMonth));
 }
 
 /**
