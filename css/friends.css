@@ -397,6 +397,9 @@
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 24px 32px;
   align-items: start;
+  /* Keep the rows at the top (see .page in main-page.css): on phones a
+     short friends list would otherwise slide down. */
+  align-content: start;
   max-width: 1280px;
   padding-block: 34px 56px;
 }
