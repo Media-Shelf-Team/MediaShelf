@@ -300,24 +300,51 @@
             placeholder="Search my shelf..."
             aria-label="Search my shelf"
           />
-          <select
-            id="shelf-sort"
-            class="control control--select"
-            aria-label="Sort by"
-          >
-            <option value="date">Sort: Date logged</option>
-            <option value="title">Sort: Title</option>
-            <option value="rating">Sort: Rating</option>
-          </select>
-          <!-- Filters: Favorites, Rating stars and Status pills in a panel
-               that floats below the button (js/frontend/filtersMenu.js
-               opens and closes it; shelf.js does Clear filters and the
-               count). -->
-          <div class="filters">
+          <!-- Sort: a button that opens a small menu of three choices
+               (js/frontend/popover.js opens and closes it; shelf.js sorts
+               and updates the button's text). -->
+          <div class="popover" id="shelf-sort-menu">
             <button
               type="button"
-              class="control filters__toggle"
-              id="shelf-filters-toggle"
+              class="control popover__toggle"
+              aria-expanded="false"
+              aria-controls="shelf-sort-panel"
+            >
+              <span id="shelf-sort-label">Sort: Date logged</span>
+              <span class="popover__slot">
+                <svg viewBox="0 0 10 6" aria-hidden="true">
+                  <path d="M1 1l4 4 4-4" />
+                </svg>
+              </span>
+            </button>
+            <form
+              class="popover__panel sort-menu"
+              id="shelf-sort-panel"
+              aria-label="Sort by"
+              hidden
+            >
+              <label class="sort-menu__option">
+                <input type="radio" name="sort" value="date" checked />
+                <span>Date logged</span>
+              </label>
+              <label class="sort-menu__option">
+                <input type="radio" name="sort" value="title" />
+                <span>Title</span>
+              </label>
+              <label class="sort-menu__option">
+                <input type="radio" name="sort" value="rating" />
+                <span>Rating</span>
+              </label>
+            </form>
+          </div>
+          <!-- Filters: Favorites, Rating stars and Status pills in a panel
+               that floats below the button (js/frontend/popover.js
+               opens and closes it; shelf.js does Clear filters and the
+               count). -->
+          <div class="popover" id="shelf-filters">
+            <button
+              type="button"
+              class="control popover__toggle"
               aria-expanded="false"
               aria-controls="shelf-filters-panel"
             >
@@ -325,7 +352,7 @@
               <!-- One fixed-size slot: the arrow, or the count ("3") in
                    its place when filters are on, so the button never
                    changes size. -->
-              <span class="filters__slot">
+              <span class="popover__slot">
                 <svg viewBox="0 0 10 6" aria-hidden="true">
                   <path d="M1 1l4 4 4-4" />
                 </svg>
@@ -336,7 +363,11 @@
                 ></span>
               </span>
             </button>
-            <div class="filters__panel" id="shelf-filters-panel" hidden>
+            <div
+              class="popover__panel filters__panel"
+              id="shelf-filters-panel"
+              hidden
+            >
               <!-- On/off: only favorited logs. -->
               <button
                 type="button"

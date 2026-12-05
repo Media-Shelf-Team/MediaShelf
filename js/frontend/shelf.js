@@ -8,9 +8,9 @@
 //   - the chip counts
 // What the browser does, on the logs loaded so far:
 //   - "Search my shelf" (Firestore can't search text)
-//   - sorting by title or rating
-//   - the rating, status and favorites filters (in the Filters panel,
-//     filtersMenu.js)
+//   - sorting by title or rating (the Sort menu)
+//   - the rating, status and favorites filters (the Filters menu)
+// Both menus open and close with popover.js.
 //
 // Clicking a card opens the Edit log dialog (editModal.js); on someone
 // else's shelf it opens without Edit and Delete.
@@ -27,7 +27,7 @@ import {countText, createStatusLine} from './display.js';
 import {buildEmptyState, buildSection, monthTitle} from './shelfCards.js';
 import {openEditModal} from './editModal.js';
 import {saveFavorite} from './favorite.js';
-import {initFiltersMenu} from './filtersMenu.js';
+import {initPopover} from './popover.js';
 import {makeStarsClearable} from './stars.js';
 import {viewedShelfReady} from './viewedShelf.js';
 
@@ -36,7 +36,8 @@ const PAGE_SIZE = 24;
 const shelf = document.querySelector('.shelf');
 const chips = shelf.querySelectorAll('.chip[data-category]');
 const searchInput = document.getElementById('shelf-search');
-const sortSelect = document.getElementById('shelf-sort');
+const sortForm = document.getElementById('shelf-sort-panel');
+const sortLabel = document.getElementById('shelf-sort-label');
 const filtersForm = document.getElementById('shelf-filters-form');
 const ratingHint = document.getElementById('shelf-rating-hint');
 const favoritesToggle = document.getElementById('shelf-favorites-filter');
@@ -115,6 +116,14 @@ async function loadChipCounts() {
 // ---------------------------------------------------------------------------
 // Search, filter and sort (in the browser)
 // ---------------------------------------------------------------------------
+
+/**
+ * The order picked in the Sort menu.
+ * @return {string} 'date', 'title' or 'rating'.
+ */
+function sortValue() {
+  return sortForm.elements.sort.value;
+}
 
 /**
  * The Rating filter: show only logs with exactly this rating.
@@ -216,9 +225,9 @@ function visibleEntries() {
     return true;
   });
 
-  if (sortSelect.value === 'title') {
+  if (sortValue() === 'title') {
     matches.sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sortSelect.value === 'rating') {
+  } else if (sortValue() === 'rating') {
     // Highest first; unrated last. Ties stay newest first.
     matches.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   }
@@ -286,7 +295,7 @@ function render() {
 
   if (entries.length === 0) {
     sections.push(emptyState());
-  } else if (sortSelect.value === 'date') {
+  } else if (sortValue() === 'date') {
     for (const [month, monthEntries] of groupByMonth(entries)) {
       const options = sections.length === 0 ? firstOptions : {card};
       sections.push(
@@ -300,7 +309,7 @@ function render() {
     }
   } else {
     // Months don't make sense when sorted by title or rating.
-    const title = sortSelect.value === 'title' ? 'By title' : 'By rating';
+    const title = sortValue() === 'title' ? 'By title' : 'By rating';
     sections.push(buildSection('shelf-sorted', title, entries, firstOptions));
   }
 
@@ -423,7 +432,13 @@ function start(viewed) {
     button.addEventListener('click', () => setView(button.dataset.view));
   });
   searchInput.addEventListener('input', render);
-  sortSelect.addEventListener('change', render);
+  const sortMenu = initPopover(document.getElementById('shelf-sort-menu'));
+  sortForm.addEventListener('change', () => {
+    const picked = sortForm.querySelector('input[name="sort"]:checked');
+    sortLabel.textContent = `Sort: ${picked.nextElementSibling.textContent}`;
+    sortMenu.close();
+    render();
+  });
   // Picking a star or a status redraws. Clearing a star (clicking it
   // again) doesn't fire change, so star clicks redraw too.
   makeStarsClearable(filtersForm);
@@ -439,7 +454,7 @@ function start(viewed) {
     render();
   });
   clearFiltersButton.addEventListener('click', clearFilters);
-  initFiltersMenu();
+  initPopover(document.getElementById('shelf-filters'));
   loadMoreButton.addEventListener('click', () => loadEntries(false));
 
   // The heart saves a favorite; anywhere else on a card (its title

@@ -313,7 +313,7 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 | `js/frontend/shelfData.js`            | The profile card and the Logged / This month stats.                                       |
 | `js/frontend/shelf.js`                | The shelf: loading, chips, search, sort, filters, Clear filters, grid/list, Load more.    |
 | `js/frontend/shelfCards.js`           | Builds the cards and month sections.                                                      |
-| `js/frontend/filtersMenu.js`          | Opens and closes the Filters panel (Favorites, Rating, Status).                           |
+| `js/frontend/popover.js`              | Opens and closes the Sort and Filters menus.                                              |
 | `js/frontend/logModal.js`             | The Log Media modal (search in `js/media/search.js`, save in `js/media/entries.js`).      |
 | `js/frontend/editModal.js`            | The log details modal: view, edit, delete.                                                |
 | `js/frontend/custAndSettingsModal.js` | The Settings modal: Profile, Privacy, Security.                                           |
