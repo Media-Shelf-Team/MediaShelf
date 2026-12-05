@@ -1,6 +1,6 @@
 // Reads and writes the signed-in user's profile documents:
-//   users/{uid}                  {displayName, avatarId, isPublic, accentColor?}  any signed-in user can read
-//   users/{uid}/profile/details  {bio}                              owner, or anyone if public
+//   users/{uid}                  {displayName, avatarId, visibility, accentColor?}  any signed-in user can read
+//   users/{uid}/profile/details  {bio}                              owner, or others per visibility
 //   users/{uid}/private/account  {username}                         owner only
 //
 // These documents are created by the createUserProfile Cloud Function, so
@@ -17,7 +17,12 @@ import {DEFAULT_ACCENT_COLOR} from '../constants.js';
 
 // The only fields users/{uid} may have (firestore.rules uses hasOnly).
 // accentColor is optional: no field means DEFAULT_ACCENT_COLOR (red).
-const USER_CARD_FIELDS = ['displayName', 'avatarId', 'isPublic', 'accentColor'];
+const USER_CARD_FIELDS = [
+  'displayName',
+  'avatarId',
+  'visibility',
+  'accentColor',
+];
 
 /**
  * Copies only the allowed keys that are set, so a stray field can't make
@@ -39,20 +44,21 @@ function pickDefined(values, allowed) {
  * of their shelf.
  * @param {string} uid The user's ID.
  * @return {Promise<?{displayName: string, avatarId: string,
- *     isPublic: boolean, accentColor: string}>} null if the user has no
+ *     visibility: string, accentColor: string}>} null if the user has no
  *     profile. accentColor is DEFAULT_ACCENT_COLOR if they never picked one.
  */
 export async function getUserCard(uid) {
   const snap = await getDoc(doc(db, 'users', uid));
   if (!snap.exists()) return null;
-  const {displayName, avatarId, isPublic} = snap.data();
+  const {displayName, avatarId, visibility} = snap.data();
   const accentColor = snap.data().accentColor || DEFAULT_ACCENT_COLOR;
-  return {displayName, avatarId, isPublic, accentColor};
+  return {displayName, avatarId, visibility, accentColor};
 }
 
 /**
- * A user's bio. Other users can only read it when the profile is public;
- * otherwise this rejects with a permission-denied error.
+ * A user's bio. Other users can only read it when the profile is public,
+ * or friends only and they're a friend; otherwise this rejects with a
+ * permission-denied error.
  * @param {string} uid The user's ID.
  * @return {Promise<string>} '' if there's no bio.
  */
@@ -72,11 +78,11 @@ export async function getUsername(uid) {
 }
 
 /**
- * Changes any of displayName, avatarId, isPublic and accentColor. Fields
+ * Changes any of displayName, avatarId, visibility and accentColor. Fields
  * left out keep their current value; any other field is ignored.
  * @param {string} uid The signed-in user's ID.
  * @param {{displayName: (string|undefined), avatarId: (string|undefined),
- *     isPublic: (boolean|undefined), accentColor: (string|undefined)}}
+ *     visibility: (string|undefined), accentColor: (string|undefined)}}
  *     changes The new values.
  * @return {Promise<void>}
  */

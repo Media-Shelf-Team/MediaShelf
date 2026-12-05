@@ -5,6 +5,9 @@
 //   createUserProfile   sign-up: reserve the username, create the profile
 //   searchMedia         search a category (cached, rate limited)
 //   addMediaEntry       add a search result to the user's collection
+//   sendFriendRequest   ask another user (by username) to be friends
+//   respondToFriendRequest   accept or decline a request sent to you
+//   removeFriend        stop being friends with someone
 //   onUserDeleted       delete a user's data when their account is deleted
 
 const {setGlobalOptions} = require('firebase-functions');
@@ -21,6 +24,7 @@ const {
   MAX_SEARCH_PAGE,
   hasOnlyKeys,
   isValidUsername,
+  isValidUid,
   isValidAvatarId,
   isValidCategory,
   isValidStatus,
@@ -40,6 +44,7 @@ const {
   isFresh,
 } = require('./lib/cache');
 const {consumeRateLimit} = require('./lib/rateLimit');
+const {friendRequestRef, friendRef, makeFriends} = require('./lib/friends');
 const tmdb = require('./adapters/tmdb');
 const openlibrary = require('./adapters/openlibrary');
 const igdb = require('./adapters/igdb');
@@ -125,7 +130,7 @@ function callable(options, handler) {
  * created. Reserves the username and creates the user's four profile
  * documents:
  *   usernames/{username}           {uid}
- *   users/{uid}                    {displayName, avatarId, isPublic}
+ *   users/{uid}                    {displayName, avatarId, visibility}
  *   users/{uid}/profile/details    {bio}
  *   users/{uid}/private/account    {username}
  *
@@ -191,7 +196,7 @@ exports.createUserProfile = callable({}, async (uid, data) => {
     tx.create(userRef, {
       displayName: username, // starts as the username; editable later
       avatarId: avatarId,
-      isPublic: false, // new collections start private
+      visibility: 'private', // new collections start private
     });
     tx.create(detailsRef, {bio: ''});
     tx.create(accountRef, {username: username});
@@ -538,6 +543,188 @@ exports.addMediaEntry = callable(
 );
 
 // ---------------------------------------------------------------------------
+// sendFriendRequest
+// ---------------------------------------------------------------------------
+
+/**
+ * sendFriendRequest
+ *
+ * Asks another user, found by their username, to be friends. Creates
+ * friendRequests/{uid}_{theirUid}. If they had already asked you, the two
+ * of you become friends right away instead.
+ *
+ * Request data: {username}
+ * Returns: {status: 'sent'}       the request is waiting for them
+ *          {status: 'accepted'}   they had asked you, so you're now friends
+ *
+ * Errors (code / details.reason):
+ *   unauthenticated                       not signed in
+ *   invalid-argument                      bad or extra fields
+ *   failed-precondition / 'no-profile'    the caller has no profile
+ *   not-found / 'user-not-found'          nobody has that username
+ *   invalid-argument / 'self-request'     it's the caller's own username
+ *   already-exists / 'already-friends'    they're already friends
+ *   already-exists / 'already-sent'       the caller already asked them
+ */
+exports.sendFriendRequest = callable({}, async (uid, data) => {
+  // 1. Check the request.
+  if (!hasOnlyKeys(data, ['username'])) {
+    throw error('invalid-argument', 'Invalid friend request.');
+  }
+  const username = data.username;
+  if (!isValidUsername(username)) {
+    throw error('invalid-argument', 'That is not a valid username.');
+  }
+
+  // 2. Read and write in one transaction, so two requests sent at the same
+  //    moment can't both be created.
+  return db.runTransaction(async (tx) => {
+    const [usernameDoc, userDoc] = await tx.getAll(
+      db.doc(`usernames/${username}`),
+      db.doc(`users/${uid}`),
+    );
+
+    if (!userDoc.exists) {
+      throw error(
+        'failed-precondition',
+        'Finish creating your profile first.',
+        'no-profile',
+      );
+    }
+    if (!usernameDoc.exists) {
+      throw error('not-found', 'No user has that username.', 'user-not-found');
+    }
+    const theirUid = usernameDoc.data().uid;
+    if (theirUid === uid) {
+      throw error(
+        'invalid-argument',
+        "You can't send a friend request to yourself.",
+        'self-request',
+      );
+    }
+
+    const [friendDoc, sentDoc, receivedDoc] = await tx.getAll(
+      friendRef(db, uid, theirUid),
+      friendRequestRef(db, uid, theirUid),
+      friendRequestRef(db, theirUid, uid),
+    );
+
+    if (friendDoc.exists) {
+      throw error(
+        'already-exists',
+        "You're already friends.",
+        'already-friends',
+      );
+    }
+    if (sentDoc.exists) {
+      throw error(
+        'already-exists',
+        'You already sent them a friend request.',
+        'already-sent',
+      );
+    }
+
+    // They already asked us, so asking back means yes.
+    if (receivedDoc.exists) {
+      makeFriends(db, tx, theirUid, uid);
+      return {status: 'accepted'};
+    }
+
+    tx.create(friendRequestRef(db, uid, theirUid), {
+      from: uid,
+      to: theirUid,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return {status: 'sent'};
+  });
+});
+
+// ---------------------------------------------------------------------------
+// respondToFriendRequest
+// ---------------------------------------------------------------------------
+
+/**
+ * respondToFriendRequest
+ *
+ * Accepts or declines a friend request sent to the caller. Only the person
+ * the request was sent to can answer it, because the request is looked up
+ * as friendRequests/{fromUid}_{uid}, using the caller's own uid.
+ *
+ * Request data: {fromUid, accept}   accept is true or false
+ * Returns: {status: 'accepted'} or {status: 'declined'}
+ *
+ * Errors (code / details.reason):
+ *   unauthenticated                   not signed in
+ *   invalid-argument                  bad or extra fields
+ *   not-found / 'request-not-found'   no request from that user
+ */
+exports.respondToFriendRequest = callable({}, async (uid, data) => {
+  // 1. Check the request.
+  if (!hasOnlyKeys(data, ['fromUid', 'accept'])) {
+    throw error('invalid-argument', 'Invalid request.');
+  }
+  const fromUid = data.fromUid;
+  const accept = data.accept;
+  if (!isValidUid(fromUid) || typeof accept !== 'boolean') {
+    throw error('invalid-argument', 'Invalid request.');
+  }
+
+  // 2. Read and write in one transaction, so the request can't be answered
+  //    twice.
+  const requestRef = friendRequestRef(db, fromUid, uid);
+  return db.runTransaction(async (tx) => {
+    const requestDoc = await tx.get(requestRef);
+    if (!requestDoc.exists) {
+      throw error(
+        'not-found',
+        'That friend request no longer exists.',
+        'request-not-found',
+      );
+    }
+
+    if (accept) {
+      makeFriends(db, tx, fromUid, uid);
+      return {status: 'accepted'};
+    }
+
+    tx.delete(requestRef);
+    return {status: 'declined'};
+  });
+});
+
+// ---------------------------------------------------------------------------
+// removeFriend
+// ---------------------------------------------------------------------------
+
+/**
+ * removeFriend
+ *
+ * Ends a friendship: removes each user from the other's friends list in
+ * one batch, so it's never left half removed. Removing someone who isn't a
+ * friend does nothing, so calling it twice is fine.
+ *
+ * Request data: {friendUid}
+ * Returns: {}
+ *
+ * Errors (code):
+ *   unauthenticated    not signed in
+ *   invalid-argument   bad or extra fields
+ */
+exports.removeFriend = callable({}, async (uid, data) => {
+  if (!hasOnlyKeys(data, ['friendUid']) || !isValidUid(data.friendUid)) {
+    throw error('invalid-argument', 'Invalid request.');
+  }
+  const friendUid = data.friendUid;
+
+  const batch = db.batch();
+  batch.delete(friendRef(db, uid, friendUid));
+  batch.delete(friendRef(db, friendUid, uid));
+  await batch.commit();
+
+  return {};
+});
+
+// ---------------------------------------------------------------------------
 // onUserDeleted
 // ---------------------------------------------------------------------------
 
@@ -547,7 +734,10 @@ exports.addMediaEntry = callable(
  * Runs automatically when a Firebase Auth account is deleted. The Settings
  * page deletes the Auth account; this function removes everything else:
  *   1. the username reservation, so someone else can use the name
- *   2. users/{uid} and everything under it (profile, account, media logs)
+ *   2. the user, from each of their friends' friends lists
+ *   3. friend requests the user sent or received
+ *   4. users/{uid} and everything under it (profile, account, media logs,
+ *      their own friends list)
  *
  * retry: true means a failed run is tried again until it works. That's safe
  * because deleting something twice does no harm.
@@ -567,7 +757,27 @@ exports.onUserDeleted = onUserDeleted({retry: true}, async (event) => {
     await usernameDoc.ref.delete();
   }
 
-  // 2. Delete users/{uid} and all of its subcollections.
+  // 2. Take the user out of each friend's list. This reads the user's own
+  //    list, so it has to happen before step 4 deletes it.
+  const friends = await db.collection(`users/${uid}/friends`).get();
+  for (const friendDoc of friends.docs) {
+    await friendRef(db, friendDoc.id, uid).delete();
+  }
+
+  // 3. Delete friend requests the user sent or received.
+  const sent = await db
+    .collection('friendRequests')
+    .where('from', '==', uid)
+    .get();
+  const received = await db
+    .collection('friendRequests')
+    .where('to', '==', uid)
+    .get();
+  for (const requestDoc of [...sent.docs, ...received.docs]) {
+    await requestDoc.ref.delete();
+  }
+
+  // 4. Delete users/{uid} and all of its subcollections.
   await db.recursiveDelete(db.doc(`users/${uid}`));
 
   logger.info('Deleted user data', {uid: uid});

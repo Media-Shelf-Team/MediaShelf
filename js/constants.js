@@ -112,3 +112,12 @@ export const ACCENT_COLORS = Object.freeze([
   'orange',
 ]);
 export const DEFAULT_ACCENT_COLOR = 'red';
+
+// Who can see a user's bio and logs, saved as users/{uid}.visibility.
+// Name and avatar are always visible to signed-in users.
+// Keep in sync with firestore.rules (isValidVisibility).
+export const VISIBILITIES = Object.freeze({
+  PUBLIC: 'public', // anyone signed in
+  FRIENDS: 'friends', // only friends
+  PRIVATE: 'private', // only the owner
+});

@@ -131,22 +131,23 @@ test('alice cannot set her display name to null', async () => {
   await assertFails(updateDoc(ref, {displayName: null}));
 });
 
-// alice setting isPublic to the text "true" (must be true or false)
-test('alice cannot set isPublic to text', async () => {
+// alice setting visibility to the text "true" (must be public, friends or
+// private)
+test('alice cannot set visibility to other text', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice');
-  await assertFails(updateDoc(ref, {isPublic: 'true'}));
+  await assertFails(updateDoc(ref, {visibility: 'true'}));
 });
 
-// alice setting isPublic to a number (must be true or false)
-test('alice cannot set isPublic to a number', async () => {
+// alice setting visibility to a number (must be public, friends or private)
+test('alice cannot set visibility to a number', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice');
-  await assertFails(updateDoc(ref, {isPublic: 1}));
+  await assertFails(updateDoc(ref, {visibility: 1}));
 });
 
-// alice setting isPublic to null
-test('alice cannot set isPublic to null', async () => {
+// alice setting visibility to null
+test('alice cannot set visibility to null', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice');
-  await assertFails(updateDoc(ref, {isPublic: null}));
+  await assertFails(updateDoc(ref, {visibility: null}));
 });
 
 // --- Updating: extra or missing fields ---
@@ -169,11 +170,11 @@ test('alice cannot remove her avatar', async () => {
   await assertFails(updateDoc(ref, {avatarId: deleteField()}));
 });
 
-// alice removing isPublic from her card (the bio rule might need it to decide
+// alice removing visibility from her card (the bio rule needs it to decide
 // who can read her bio)
-test('alice cannot remove isPublic from her card', async () => {
+test('alice cannot remove visibility from her card', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice');
-  await assertFails(updateDoc(ref, {isPublic: deleteField()}));
+  await assertFails(updateDoc(ref, {visibility: deleteField()}));
 });
 
 // --- Updating: not the owner ---
@@ -193,13 +194,13 @@ test('signed out user cannot update alices display name', async () => {
 // bob making carol's private profile public (would expose her bio)
 test('bob cannot make carols profile public', async () => {
   const ref = doc(bobDb(testEnv), 'users/carol');
-  await assertFails(updateDoc(ref, {isPublic: true}));
+  await assertFails(updateDoc(ref, {visibility: 'public'}));
 });
 
 // bob making alice's public profile private
 test('bob cannot make alices profile private', async () => {
   const ref = doc(bobDb(testEnv), 'users/alice');
-  await assertFails(updateDoc(ref, {isPublic: false}));
+  await assertFails(updateDoc(ref, {visibility: 'private'}));
 });
 
 // --- Creating (only createUserProfile can make a card) ---
@@ -209,7 +210,11 @@ test('bob cannot make alices profile private', async () => {
 test('bob cannot create his own card', async () => {
   const ref = doc(bobDb(testEnv), 'users/bob');
   await assertFails(
-    setDoc(ref, {displayName: 'Bob', avatarId: 'avatar1', isPublic: true}),
+    setDoc(ref, {
+      displayName: 'Bob',
+      avatarId: 'avatar1',
+      visibility: 'public',
+    }),
   );
 });
 
@@ -217,7 +222,11 @@ test('bob cannot create his own card', async () => {
 test('alice cannot create a second card', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice2');
   await assertFails(
-    setDoc(ref, {displayName: 'Alice', avatarId: 'avatar1', isPublic: true}),
+    setDoc(ref, {
+      displayName: 'Alice',
+      avatarId: 'avatar1',
+      visibility: 'public',
+    }),
   );
 });
 
@@ -225,7 +234,11 @@ test('alice cannot create a second card', async () => {
 test('signed out user cannot create a card', async () => {
   const ref = doc(signedOutDb(testEnv), 'users/someone');
   await assertFails(
-    setDoc(ref, {displayName: 'Someone', avatarId: 'avatar1', isPublic: true}),
+    setDoc(ref, {
+      displayName: 'Someone',
+      avatarId: 'avatar1',
+      visibility: 'public',
+    }),
   );
 });
 
@@ -299,7 +312,7 @@ test('alice can use a space inside her display name', async () => {
 // alice switching her profile from public to private
 test('alice can set her profile to private', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice');
-  await assertSucceeds(updateDoc(ref, {isPublic: false}));
+  await assertSucceeds(updateDoc(ref, {visibility: 'private'}));
 });
 
 // carol changing her own displayName while her profile is private
@@ -311,7 +324,7 @@ test('carol can update her name while private', async () => {
 // carol switching her profile from private to public
 test('carol can set her profile to public', async () => {
   const ref = doc(carolDb(testEnv), 'users/carol');
-  await assertSucceeds(updateDoc(ref, {isPublic: true}));
+  await assertSucceeds(updateDoc(ref, {visibility: 'public'}));
 });
 
 // --- Avatar (avatar1-avatar4) ---
@@ -328,14 +341,14 @@ test('alice can use avatar4', async () => {
   await assertSucceeds(updateDoc(ref, {avatarId: 'avatar4'}));
 });
 
-// alice changing displayName, avatarId and isPublic in one update
+// alice changing displayName, avatarId and visibility in one update
 test('alice can update all three card fields together', async () => {
   const ref = doc(aliceDb(testEnv), 'users/alice');
   await assertSucceeds(
     updateDoc(ref, {
       displayName: 'Alicia',
       avatarId: 'avatar3',
-      isPublic: false,
+      visibility: 'private',
     }),
   );
 });
@@ -457,7 +470,7 @@ test('bob cannot list alices profile', async () => {
 // public user goes private, then signed-in user can no longer read her bio
 test('signed-in user cannot read bio after owner goes private', async () => {
   await assertSucceeds(
-    updateDoc(doc(aliceDb(testEnv), 'users/alice'), {isPublic: false}),
+    updateDoc(doc(aliceDb(testEnv), 'users/alice'), {visibility: 'private'}),
   );
   const ref = doc(bobDb(testEnv), 'users/alice/profile/details');
   await assertFails(getDoc(ref));
@@ -657,7 +670,7 @@ test('alice can save her card with a theme color', async () => {
     updateDoc(ref, {
       displayName: 'Alice',
       avatarId: 'avatar1',
-      isPublic: true,
+      visibility: 'public',
       accentColor: 'green',
     }),
   );

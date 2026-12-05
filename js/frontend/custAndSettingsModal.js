@@ -1,11 +1,11 @@
 // js/frontend/custAndSettingsModal.js
 // The Settings modal on My Shelf, with three tabs:
 //   Profile   avatar, display name, bio   -> updateUserCard + updateBio
-//   Privacy   private or public           -> updateUserCard
+//   Privacy   private, friends or public  -> updateUserCard
 //   Security  change password, delete account (Firebase Auth)
 //
 // Each tab saves only its own fields. users/{uid} must always have all
-// three of displayName, avatarId and isPublic, so each save sends all three:
+// three of displayName, avatarId and visibility, so each save sends all three:
 // its own new values plus the saved values of the other tab's fields.
 //
 // Closing (X or Escape) with unsaved Profile or Privacy changes asks
@@ -33,6 +33,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PROFILE_CHANGED_EVENT,
+  VISIBILITIES,
 } from '../constants.js';
 import {createStatusLine} from './display.js';
 
@@ -62,10 +63,17 @@ const deleteStatus = createStatusLine(
   document.getElementById('sm-delete-status'),
 );
 
-// The profile as last loaded or saved: {displayName, avatarId, isPublic,
+// The profile as last loaded or saved: {displayName, avatarId, visibility,
 // accentColor, bio}. null until it loads.
 let saved = null;
 let lastFocused = null;
+
+// Shown after the Privacy tab saves.
+const VISIBILITY_SAVED_MESSAGES = {
+  [VISIBILITIES.PUBLIC]: 'Your shelf is now public.',
+  [VISIBILITIES.FRIENDS]: 'Your shelf is now visible to friends only.',
+  [VISIBILITIES.PRIVATE]: 'Your shelf is now private.',
+};
 
 // ---------------------------------------------------------------------------
 // Reading the forms
@@ -89,11 +97,12 @@ function profileValues() {
 
 /**
  * The Privacy tab's value.
- * @return {boolean} true for Public.
+ * @return {?string} 'public', 'friends' or 'private', or null if none is
+ *     picked.
  */
-function isPublicValue() {
+function visibilityValue() {
   const picked = privacyForm.querySelector('input[name="sm-privacy"]:checked');
-  return picked ? picked.value === 'public' : false;
+  return picked ? picked.value : null;
 }
 
 /**
@@ -116,7 +125,7 @@ function profileChanged() {
  * @return {boolean}
  */
 function privacyChanged() {
-  return saved !== null && isPublicValue() !== saved.isPublic;
+  return saved !== null && visibilityValue() !== saved.visibility;
 }
 
 /**
@@ -154,8 +163,9 @@ function fillForms() {
   displayNameInput.value = saved.displayName;
   bioInput.value = saved.bio;
 
-  const privacy = saved.isPublic ? 'public' : 'private';
-  privacyForm.querySelector(`input[value="${privacy}"]`).checked = true;
+  privacyForm.querySelectorAll('input[name="sm-privacy"]').forEach((radio) => {
+    radio.checked = radio.value === saved.visibility;
+  });
 
   updateCounters();
   updateSaveButtons();
@@ -329,7 +339,7 @@ profileForm.addEventListener('submit', async (e) => {
         displayName: now.displayName,
         avatarId: now.avatarId,
         accentColor: now.accentColor,
-        isPublic: saved.isPublic, // the Privacy tab saves its own value
+        visibility: saved.visibility, // the Privacy tab saves its own value
       });
       saved = {
         ...saved,
@@ -367,7 +377,7 @@ privacyForm.addEventListener('submit', async (e) => {
   privacyStatus.clear();
   if (!privacyChanged()) return;
 
-  const isPublic = isPublicValue();
+  const visibility = visibilityValue();
   const submit = privacyForm.querySelector('[type="submit"]');
   submit.disabled = true;
   privacyStatus.loading('Saving…');
@@ -375,9 +385,9 @@ privacyForm.addEventListener('submit', async (e) => {
     await updateUserCard(signedInUser.uid, {
       displayName: saved.displayName, // the Profile tab saves its own values
       avatarId: saved.avatarId,
-      isPublic,
+      visibility,
     });
-    saved = {...saved, isPublic};
+    saved = {...saved, visibility};
   } catch (error) {
     console.error('Could not save privacy', error);
     privacyStatus.error(
@@ -388,9 +398,7 @@ privacyForm.addEventListener('submit', async (e) => {
   }
 
   updateSaveButtons();
-  privacyStatus.success(
-    isPublic ? 'Your shelf is now public.' : 'Your shelf is now private.',
-  );
+  privacyStatus.success(VISIBILITY_SAVED_MESSAGES[visibility]);
   announceProfileChange();
 });
 

@@ -86,7 +86,7 @@ async function seedProfile(uid) {
   await db.doc(`users/${uid}`).set({
     displayName: uid,
     avatarId: 'avatar1',
-    isPublic: false,
+    visibility: 'private',
   });
 }
 

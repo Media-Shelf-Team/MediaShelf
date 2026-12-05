@@ -14,12 +14,28 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isPublicProfile(userId) {
-      return get(/databases/$(database)/documents/users/$(userId)).data.isPublic == true;
+    // Who can see a user's bio and logs: 'public', 'friends' or 'private'.
+    function visibilityOf(userId) {
+      return get(/databases/$(database)/documents/users/$(userId)).data.visibility;
     }
 
+    // True if the signed-in user is in userId's friends list. Only Cloud
+    // Functions write friends lists, so this can't be faked.
+    function isFriendOf(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid));
+    }
+
+    // True if the signed-in user sent or received this friend request.
+    function isInRequest(data) {
+      return isSignedIn()
+        && (data.from == request.auth.uid || data.to == request.auth.uid);
+    }
+
+    // The owner always; anyone signed in if public; friends if friends only.
     function canReadGated(userId) {
-      return isOwner(userId) || (isSignedIn() && isPublicProfile(userId));
+      return isOwner(userId)
+        || (isSignedIn() && visibilityOf(userId) == 'public')
+        || (isSignedIn() && visibilityOf(userId) == 'friends' && isFriendOf(userId));
     }
 
     // Make sure to update this if you change the constants.js
@@ -42,13 +58,18 @@ service cloud.firestore {
       return color in ['red', 'yellow', 'blue', 'green', 'orange'];
     }
 
+    // Keep in sync with VISIBILITIES in js/constants.js.
+    function isValidVisibility(visibility) {
+      return visibility in ['public', 'friends', 'private'];
+    }
+
     // accentColor is optional: profiles made before it existed don't have it.
     function isValidUser(data) {
-      return data.keys().hasAll(['displayName', 'avatarId', 'isPublic'])
-        && data.keys().hasOnly(['displayName', 'avatarId', 'isPublic', 'accentColor'])
+      return data.keys().hasAll(['displayName', 'avatarId', 'visibility'])
+        && data.keys().hasOnly(['displayName', 'avatarId', 'visibility', 'accentColor'])
         && isValidDisplayName(data.displayName)
         && isValidAvatarId(data.avatarId)
-        && data.isPublic is bool
+        && isValidVisibility(data.visibility)
         && (!('accentColor' in data) || isValidAccentColor(data.accentColor));
     }
 
@@ -145,6 +166,29 @@ service cloud.firestore {
         allow get: if isOwner(userId);
         allow list, write: if false;
       }
+
+      // users/{uid}/friends/{friendUid}: one document per friend.
+      // Written only by Cloud Functions (sendFriendRequest,
+      // respondToFriendRequest, removeFriend, onUserDeleted).
+      match /friends/{friendUid} {
+        // The owner, or the friend checking their own entry.
+        allow get: if isOwner(userId) || isOwner(friendUid);
+        // Only the owner can list their friends, at most 100 per query.
+        allow list: if isOwner(userId) && request.query.limit <= 100;
+        allow write: if false;
+      }
+    }
+
+    // friendRequests/{fromUid}_{toUid}: {from, to, createdAt}
+    // Written only by Cloud Functions. Only the two users involved can read
+    // a request. Queries must filter on from or to being the signed-in user
+    // (e.g. where('to', '==', uid)), or the rules can't prove every result
+    // is theirs and deny the query.
+    match /friendRequests/{requestId} {
+      allow get: if isInRequest(resource.data);
+      allow list: if isInRequest(resource.data)
+        && request.query.limit <= 100;
+      allow write: if false;
     }
 
     // -----------------------------------------------
