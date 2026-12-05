@@ -233,12 +233,29 @@
 }
 
 /* ---------- Friends page ---------- */
+/* Two columns like My Shelf: the friends list on the left, Add a friend
+   and Requests in a sidebar on the right. The sidebar comes first in the
+   HTML, so on small screens it sits above the list. */
 .friends-page {
   display: grid;
   flex: 1 0 auto;
-  gap: 24px;
-  max-width: 760px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px 32px;
+  align-items: start;
+  max-width: 1280px;
   padding-block: 34px 56px;
+}
+
+.friends-page__sidebar {
+  display: grid;
+  gap: 24px;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.friends-page__list {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .friends-page__subtitle {
@@ -260,7 +277,7 @@
 }
 
 .add-friend {
-  display: flex;
+  display: grid;
   gap: 12px;
 }
 
@@ -285,11 +302,14 @@
 
 /* ---------- Tablet and mobile: one column ---------- */
 @media (max-width: 1000px) {
-  #main-page .page {
+  #main-page .page,
+  .friends-page {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .sidebar {
+  .sidebar,
+  .friends-page__sidebar,
+  .friends-page__list {
     grid-column: auto;
     grid-row: auto;
   }
@@ -298,10 +318,6 @@
 @media (max-width: 640px) {
   .side-card {
     padding: 20px;
-  }
-
-  .add-friend {
-    flex-direction: column;
   }
 
   .friends-page {

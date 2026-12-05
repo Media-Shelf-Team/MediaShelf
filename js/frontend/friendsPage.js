@@ -19,6 +19,7 @@ import {
   sendFriendRequest,
 } from '../functions.js';
 import {checkUsername} from '../media/validate.js';
+import {MAX_QUERY_LIMIT} from '../constants.js';
 import {countText, createStatusLine} from './display.js';
 import {
   createFriendRow,
@@ -32,6 +33,7 @@ const addForm = document.getElementById('add-friend-form');
 const usernameInput = document.getElementById('add-friend-username');
 const addStatus = createStatusLine(document.getElementById('add-status'));
 
+const incomingCount = document.getElementById('incoming-count');
 const incomingList = document.getElementById('incoming-list');
 const incomingEmpty = document.getElementById('incoming-empty');
 const sentList = document.getElementById('sent-list');
@@ -64,9 +66,17 @@ let loadingAll = null;
 // Loading the lists
 // ---------------------------------------------------------------------------
 
-/** Loads incoming requests, with Accept and Decline on each. */
+/**
+ * Loads incoming requests, with Accept and Decline on each, and the red
+ * count next to "Friend requests" (hidden when there are none).
+ */
 async function loadIncoming() {
   const requests = await listIncomingRequests(uid);
+  incomingCount.hidden = requests.length === 0;
+  incomingCount.textContent = countText({
+    count: requests.length,
+    capped: requests.length >= MAX_QUERY_LIMIT,
+  });
   showPeople(incomingList, incomingEmpty, requests, (person) =>
     createRequestRow(person, {
       onAccept: () => answerRequest(person.uid, true),

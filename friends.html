@@ -102,51 +102,64 @@
       </div>
     </header>
 
-    <!-- Filled in by js/frontend/friendsPage.js -->
+    <!-- Filled in by js/frontend/friendsPage.js. Two columns like My Shelf:
+         the friends list, and a sidebar with Add a friend and Requests. The
+         sidebar comes first in the HTML, so on small screens it sits above
+         the list. -->
     <main class="friends-page container">
-      <h1 class="display-title">Friends</h1>
+      <!-- No visible title (the nav already says Friends); kept for screen
+           readers. -->
+      <h1 class="sr-only">Friends</h1>
 
-      <!-- ADD A FRIEND -->
-      <section class="side-card" aria-labelledby="add-title">
-        <h2 class="side-card__title" id="add-title">Add a friend</h2>
-        <form class="add-friend" id="add-friend-form" novalidate>
-          <label class="sr-only" for="add-friend-username">Username</label>
-          <input
-            class="field-input add-friend__input"
-            id="add-friend-username"
-            type="text"
-            placeholder="Their exact username"
-            autocomplete="off"
-            spellcheck="false"
-            maxlength="30"
-            required
-          />
-          <button type="submit" class="btn btn--primary">Send request</button>
-        </form>
-        <p class="status-line" id="add-status" role="status" hidden></p>
-      </section>
+      <aside class="friends-page__sidebar">
+        <!-- ADD A FRIEND -->
+        <section class="side-card" aria-labelledby="add-title">
+          <h2 class="side-card__title" id="add-title">Add a friend</h2>
+          <form class="add-friend" id="add-friend-form" novalidate>
+            <label class="sr-only" for="add-friend-username">Username</label>
+            <input
+              class="field-input add-friend__input"
+              id="add-friend-username"
+              type="text"
+              placeholder="Their exact username"
+              autocomplete="off"
+              spellcheck="false"
+              maxlength="30"
+              required
+            />
+            <button type="submit" class="btn btn--primary">Send request</button>
+          </form>
+          <p class="status-line" id="add-status" role="status" hidden></p>
+        </section>
 
-      <!-- REQUESTS -->
-      <section class="side-card" aria-labelledby="requests-title">
-        <h2 class="side-card__title" id="requests-title">Friend requests</h2>
+        <!-- REQUESTS -->
+        <section class="side-card" aria-labelledby="requests-title">
+          <h2 class="side-card__title" id="requests-title">
+            Friend requests
+            <span class="count-badge" id="incoming-count" hidden></span>
+          </h2>
 
-        <h3 class="friends-page__subtitle">Received</h3>
-        <ul class="person-list" id="incoming-list" hidden></ul>
-        <p class="side-card__empty" id="incoming-empty" hidden>
-          No requests right now.
-        </p>
+          <h3 class="friends-page__subtitle">Received</h3>
+          <ul class="person-list" id="incoming-list" hidden></ul>
+          <p class="side-card__empty" id="incoming-empty" hidden>
+            No requests right now.
+          </p>
 
-        <h3 class="friends-page__subtitle">Sent</h3>
-        <ul class="person-list" id="sent-list" hidden></ul>
-        <p class="side-card__empty" id="sent-empty" hidden>
-          You have no pending requests.
-        </p>
+          <h3 class="friends-page__subtitle">Sent</h3>
+          <ul class="person-list" id="sent-list" hidden></ul>
+          <p class="side-card__empty" id="sent-empty" hidden>
+            You have no pending requests.
+          </p>
 
-        <p class="status-line" id="requests-status" role="status" hidden></p>
-      </section>
+          <p class="status-line" id="requests-status" role="status" hidden></p>
+        </section>
+      </aside>
 
       <!-- ALL FRIENDS -->
-      <section class="side-card" aria-labelledby="all-friends-title">
+      <section
+        class="side-card friends-page__list"
+        aria-labelledby="all-friends-title"
+      >
         <h2 class="side-card__title" id="all-friends-title">
           Your friends
           <span class="side-card__count" id="all-friends-count"></span>
@@ -163,7 +176,7 @@
         />
         <ul class="person-list" id="all-friends-list" hidden></ul>
         <p class="side-card__empty" id="all-friends-empty" hidden>
-          No friends yet. Send a request above to get started.
+          No friends yet. Add someone by their username.
         </p>
         <p class="side-card__empty" id="friends-no-match" hidden></p>
         <div class="load-more">
