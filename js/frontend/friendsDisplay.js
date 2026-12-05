@@ -3,7 +3,8 @@
 // by the Friends page (friendsPage.js).
 //
 // A "person" is what js/database/friends.js returns: a user's public card
-// plus their uid, e.g. {uid, displayName, username, avatarId, sentAt}.
+// plus their uid, e.g. {uid, displayName, username, avatarId,
+// accentColor, sentAt}.
 //
 // Each person's avatar and name link to their shelf (main-page.html?u=).
 //
@@ -32,14 +33,17 @@ function createEl(tag, className, text) {
 }
 
 /**
- * A round avatar picture. alt is '' because the name is shown next to it.
- * @param {string} avatarId One of AVATAR_IDS.
+ * A round avatar picture with a ring in that person's theme color (see
+ * [data-accent] in css/theme.css). alt is '' because the name is shown
+ * next to it.
+ * @param {{avatarId: string, accentColor: string}} person From their card.
  * @param {string} className The class to give it.
  * @return {HTMLImageElement}
  */
-function createAvatar(avatarId, className) {
+function createAvatar(person, className) {
   const img = createEl('img', className);
-  img.src = avatarSrc(avatarId);
+  img.src = avatarSrc(person.avatarId);
+  img.dataset.accent = person.accentColor;
   img.alt = '';
   img.loading = 'lazy';
   return img;
@@ -128,7 +132,7 @@ async function runOnce(buttons, action) {
 function createPersonInfo(person, extraText) {
   const info = createEl('a', 'person');
   info.href = shelfUrl(person.uid);
-  info.append(createAvatar(person.avatarId, 'person__avatar'));
+  info.append(createAvatar(person, 'person__avatar'));
 
   const text = createEl('div', 'person__text');
   text.append(createEl('p', 'person__name', person.displayName));
@@ -242,7 +246,7 @@ export function createFriendActivityRow(person) {
   const link = createEl('a', 'person');
   link.href = shelfUrl(person.uid);
   link.title = handleText(person) || person.displayName;
-  link.append(createAvatar(person.avatarId, 'person__avatar'));
+  link.append(createAvatar(person, 'person__avatar'));
 
   const text = createEl('div', 'person__text');
   text.append(createEl('p', 'person__name', person.displayName));

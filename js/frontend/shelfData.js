@@ -73,6 +73,18 @@ function showCard(card, username) {
 }
 
 /**
+ * On someone else's shelf, shows their theme color on the banner and their
+ * avatar's ring (see [data-accent] in css/theme.css). The rest of the page
+ * keeps the visitor's own color. Not used on your own shelf, so a theme
+ * picked in Settings still previews there.
+ * @param {string} accentColor One of ACCENT_COLORS.
+ */
+function showTheirColor(accentColor) {
+  document.querySelector('.profile__banner').dataset.accent = accentColor;
+  document.querySelector('.profile__avatar').dataset.accent = accentColor;
+}
+
+/**
  * Swaps the profile picture for a "?" circle in the theme's colors (see
  * .profile__avatar--unknown in css/friends.css), for a user that doesn't
  * exist. An <img> can't follow the light/dark theme, so it's a <div>.
@@ -171,6 +183,7 @@ function startOtherShelf({uid, card, canSee}) {
   }
 
   showCard(card, card.username);
+  showTheirColor(card.accentColor);
   document.title = `MediaShelf | ${card.displayName}'s Shelf`;
   document
     .querySelector('.shelf')
