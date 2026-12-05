@@ -5,8 +5,8 @@
 //     "See all friends")
 //   - the Friends number in the profile stats
 //
-// It waits for signedInUserReady from the page guard, like shelfData.js.
-import {signedInUserReady} from '../auth/signedInPage.js';
+// It only runs on the signed-in user's own shelf: on someone else's shelf
+// (main-page.html?u=) viewedShelf.js hides the sidebar.
 import {listFriends, listIncomingRequests} from '../database/friends.js';
 import {getFriendErrorMessage, respondToFriendRequest} from '../functions.js';
 import {FRIENDS_PREVIEW_COUNT, MAX_QUERY_LIMIT} from '../constants.js';
@@ -16,6 +16,7 @@ import {
   createRequestRow,
   showPeople,
 } from './friendsDisplay.js';
+import {viewedShelfReady} from './viewedShelf.js';
 
 const requestsCard = document.getElementById('requests-card');
 const requestsBadge = document.getElementById('requests-count');
@@ -113,8 +114,8 @@ async function loadRequests(uid) {
   );
 }
 
-signedInUserReady.then((user) => {
-  if (!user) return;
-  loadRequests(user.uid);
-  loadFriends(user.uid);
+viewedShelfReady.then((viewed) => {
+  if (!viewed || !viewed.isOwn) return;
+  loadRequests(viewed.uid);
+  loadFriends(viewed.uid);
 });

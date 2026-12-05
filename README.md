@@ -55,6 +55,8 @@ firebase emulators:start   # Emulator UI at http://localhost:4000
 npx serve .                # open the URL it prints
 ```
 
+`serve.json` turns off `serve`'s clean URLs, which would redirect `main-page.html?u=...` to `/main-page` and drop the `?u=` (a friend's shelf would open your own). Its rewrite keeps `/` opening `index.html`.
+
 On `localhost` or `127.0.0.1`, the app uses the local emulators, so nothing reaches the live Firebase project. The Firestore emulator uses the same `firestore.rules`.
 
 | Emulator       | Port |
@@ -307,7 +309,9 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 | File                                  | What it does                                                                              |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `js/auth/signedInPage.js`             | The guard: sends signed-out users to log in, and users with no profile to finish sign-up. |
-| `js/frontend/shelfData.js`            | The profile card, header avatar and menu, and the Logged / This month stats.              |
+| `js/frontend/viewedShelf.js`          | Whose shelf this is: yours, or someone else's with `main-page.html?u=<uid>` (read-only).  |
+| `js/frontend/headerProfile.js`        | The header avatar and menu (always the signed-in user).                                   |
+| `js/frontend/shelfData.js`            | The profile card and the Logged / This month stats.                                       |
 | `js/frontend/shelf.js`                | The shelf: loading, chips, search, sort, rating filter, grid/list, Load more.             |
 | `js/frontend/shelfCards.js`           | Builds the cards and month sections.                                                      |
 | `js/frontend/logModal.js`             | The Log Media modal (search in `js/media/search.js`, save in `js/media/entries.js`).      |
@@ -316,7 +320,7 @@ Every page looks like My Shelf (`main-page.html`): the cream background, white r
 | `js/frontend/mainPage.js`             | The avatar menu.                                                                          |
 | `js/frontend/friendsSidebar.js`       | The Friend requests and Friends cards, and the Friends stat.                              |
 
-`friends.html` (the Friends page) loads `js/frontend/friendsPage.js` and `js/frontend/headerProfile.js` (header avatar and menu). Friend data is read in `js/database/friends.js`; sending, answering and removing go through the Cloud Functions in `js/functions.js`.
+`friends.html` (the Friends page) loads `js/frontend/friendsPage.js` and `js/frontend/headerProfile.js`. Friend data is read in `js/database/friends.js`; sending, answering and removing go through the Cloud Functions in `js/functions.js`.
 
 **Keeping things in sync without reloading:** after a change, scripts fire an event on `document` and the others update themselves.
 

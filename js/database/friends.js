@@ -14,6 +14,8 @@
 // friends list is read in pages of up to 100 ("Load more").
 import {
   collection,
+  doc,
+  getDoc,
   getDocs,
   limit,
   orderBy,
@@ -113,4 +115,15 @@ export function listIncomingRequests(uid) {
  */
 export function listSentRequests(uid) {
   return listRequests(uid, 'from');
+}
+
+/**
+ * True if otherUid is in the signed-in user's friends list.
+ * @param {string} uid The signed-in user's ID.
+ * @param {string} otherUid The other user's ID.
+ * @return {Promise<boolean>}
+ */
+export async function isFriend(uid, otherUid) {
+  const snap = await getDoc(doc(db, 'users', uid, 'friends', otherUid));
+  return snap.exists();
 }

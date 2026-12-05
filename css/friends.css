@@ -21,6 +21,12 @@
   grid-row: 2;
 }
 
+/* Someone else's shelf (viewedShelf.js sets data-shelf="other"): no
+   sidebar, so the shelf uses the full width. */
+#main-page[data-shelf='other'] .page {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* ---------- Cards ---------- */
 .side-card {
   padding: 26px;
@@ -100,6 +106,14 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Avatar and name link to the person's shelf. */
+.person:hover .person__name,
+.friend-tile:hover .friend-tile__name {
+  text-decoration: underline;
 }
 
 .person__avatar {
@@ -213,6 +227,8 @@
   justify-items: center;
   gap: 6px;
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
 .friend-tile__avatar {

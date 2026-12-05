@@ -5,8 +5,11 @@
 // A "person" is what js/database/friends.js returns: a user's public card
 // plus their uid, e.g. {uid, displayName, username, avatarId, sentAt}.
 //
+// Each person's avatar and name link to their shelf (main-page.html?u=).
+//
 // Everything is built with createElement and textContent (see
 // .eslintrc.js).
+import {HOME_PAGE} from '../constants.js';
 import {avatarSrc} from './display.js';
 
 // ---------------------------------------------------------------------------
@@ -39,6 +42,15 @@ function createAvatar(avatarId, className) {
   img.alt = '';
   img.loading = 'lazy';
   return img;
+}
+
+/**
+ * The link to a user's shelf.
+ * @param {string} uid The user's ID.
+ * @return {string} e.g. 'main-page.html?u=abc123'
+ */
+function shelfUrl(uid) {
+  return `${HOME_PAGE}?u=${encodeURIComponent(uid)}`;
 }
 
 /**
@@ -107,13 +119,14 @@ async function runOnce(buttons, action) {
 }
 
 /**
- * Avatar, name and @username, side by side.
+ * Avatar, name and @username, side by side, linking to their shelf.
  * @param {Object} person From js/database/friends.js.
  * @param {string=} extraText A second small line, e.g. "Sent 2 days ago".
- * @return {HTMLElement}
+ * @return {HTMLAnchorElement}
  */
 function createPersonInfo(person, extraText) {
-  const info = createEl('div', 'person');
+  const info = createEl('a', 'person');
+  info.href = shelfUrl(person.uid);
   info.append(createAvatar(person.avatarId, 'person__avatar'));
 
   const text = createEl('div', 'person__text');
@@ -195,16 +208,21 @@ export function createFriendRow(person, onRemove) {
 }
 
 /**
- * A friend in the Friends card's grid: avatar with the name under it.
+ * A friend in the Friends card's grid: avatar with the name under it,
+ * linking to their shelf.
  * @param {Object} person The friend.
  * @return {HTMLLIElement}
  */
 export function createFriendTile(person) {
-  const tile = createEl('li', 'friend-tile');
-  tile.append(createAvatar(person.avatarId, 'friend-tile__avatar'));
-  tile.append(createEl('span', 'friend-tile__name', person.displayName));
-  tile.title = handleText(person) || person.displayName;
-  return tile;
+  const link = createEl('a', 'friend-tile');
+  link.href = shelfUrl(person.uid);
+  link.title = handleText(person) || person.displayName;
+  link.append(createAvatar(person.avatarId, 'friend-tile__avatar'));
+  link.append(createEl('span', 'friend-tile__name', person.displayName));
+
+  const item = document.createElement('li');
+  item.append(link);
+  return item;
 }
 
 /**

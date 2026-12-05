@@ -1,10 +1,13 @@
-// Fills in the header on signed-in pages other than My Shelf (which uses
-// shelfData.js): the avatar button, and the name and @username in the
-// avatar menu. Also applies the user's theme color.
+// Fills in the header on signed-in pages (My Shelf and Friends): the avatar
+// button, and the name and @username in the avatar menu. Also applies the
+// signed-in user's theme color. The header is always about the signed-in
+// user, even on a friend's shelf.
 //
-// It waits for signedInUserReady from the page guard.
+// It waits for signedInUserReady from the page guard, and fills the header
+// in again when Settings saves a new name or avatar.
 import {signedInUserReady} from '../auth/signedInPage.js';
 import {getUserCard, getUsername} from '../database/profile.js';
+import {PROFILE_CHANGED_EVENT} from '../constants.js';
 import {avatarSrc} from './display.js';
 
 /**
@@ -30,9 +33,20 @@ async function fillHeader(uid) {
   }
 }
 
-signedInUserReady.then((user) => {
-  if (!user) return;
-  fillHeader(user.uid).catch((error) => {
+/**
+ * Fills in the header, logging any error instead of breaking the page.
+ * @param {string} uid The signed-in user's ID.
+ */
+function refreshHeader(uid) {
+  fillHeader(uid).catch((error) => {
     console.error('Could not fill in the header', error);
   });
+}
+
+signedInUserReady.then((user) => {
+  if (!user) return;
+  refreshHeader(user.uid);
+  document.addEventListener(PROFILE_CHANGED_EVENT, () =>
+    refreshHeader(user.uid),
+  );
 });

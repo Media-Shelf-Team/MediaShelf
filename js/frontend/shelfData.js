@@ -1,14 +1,17 @@
-// Fills in the profile on My Shelf: name, username, join date, bio, avatar
-// pictures and the shelf stats.
+// Fills in the profile card on My Shelf: name, username, join date, bio,
+// avatar and the shelf stats. On someone else's shelf (main-page.html?u=)
+// it shows their profile instead, or says why their shelf can't be seen.
+// The header is filled by headerProfile.js.
 //
-// It waits for signedInUserReady from the page guard, so it only starts
-// once the guard has confirmed the user and their profile.
-import {signedInUserReady} from '../auth/signedInPage.js';
+// It waits for viewedShelfReady (viewedShelf.js), so it only starts once
+// the guard has confirmed the user and it's known whose shelf this is.
+import {signedInUser} from '../auth/signedInPage.js';
 import {getBio, getUserCard, getUsername} from '../database/profile.js';
 import {countEntries} from '../database/entries.js';
 import {avatarSrc, countText} from './display.js';
 import {todayLocal} from '../media/validate.js';
 import {PROFILE_CHANGED_EVENT, SHELF_CHANGED_EVENT} from '../constants.js';
+import {viewedShelfReady} from './viewedShelf.js';
 
 /**
  * Sets the text of every element matching a selector.
@@ -38,12 +41,14 @@ function joinedText(user) {
 }
 
 /**
- * Shows the bio, or an "Add a bio" button that opens Edit profile.
+ * Shows the bio. On your own shelf an empty bio becomes an "Add a bio"
+ * button that opens Edit profile; on someone else's it stays empty.
  * @param {string} bio The user's bio ('' when empty).
+ * @param {boolean} isOwn Whether this is the signed-in user's shelf.
  */
-function showBio(bio) {
+function showBio(bio, isOwn) {
   const bioEl = document.querySelector('.profile__bio');
-  if (bio) {
+  if (bio || !isOwn) {
     bioEl.textContent = bio;
     return;
   }
@@ -57,42 +62,39 @@ function showBio(bio) {
 }
 
 /**
- * Name and avatar (users/{uid}), shown in the header menu and the profile.
- * @param {string} uid The signed-in user's ID.
+ * Shows a card's name, avatar and @username in the profile.
+ * @param {Object} card From getUserCard().
+ * @param {?string} username The username to show, if any.
  */
-async function loadCard(uid) {
-  const card = await getUserCard(uid);
-  if (!card) return; // the guard already checked, so this shouldn't happen
-  window.setAccentColor(card.accentColor); // see js/applyAccent.js
-  setText('.user-menu__name, .profile__name', card.displayName);
-  document
-    .querySelectorAll('.avatar-btn__img, .user-menu__avatar, .profile__avatar')
-    .forEach((img) => {
-      img.src = avatarSrc(card.avatarId);
-    });
+function showCard(card, username) {
+  setText('.profile__name', card.displayName);
+  setText('.profile__username', username ? `@${username}` : '');
+  document.querySelector('.profile__avatar').src = avatarSrc(card.avatarId);
 }
 
 /**
- * Username (private/account), shown as @username.
+ * Name, avatar and username, for the signed-in user's own profile.
  * @param {string} uid The signed-in user's ID.
  */
-async function loadUsername(uid) {
-  const username = await getUsername(uid);
-  if (username)
-    setText('.user-menu__handle, .profile__username', `@${username}`);
+async function loadOwnCard(uid) {
+  const card = await getUserCard(uid);
+  if (!card) return; // the guard already checked, so this shouldn't happen
+  // Cards made before usernames were on the card don't have one yet.
+  showCard(card, card.username || (await getUsername(uid)));
 }
 
 /**
  * The bio (profile/details).
- * @param {string} uid The signed-in user's ID.
+ * @param {string} uid The shelf owner's ID.
+ * @param {boolean} isOwn Whether this is the signed-in user's shelf.
  */
-async function loadBio(uid) {
-  showBio(await getBio(uid));
+async function loadBio(uid, isOwn) {
+  showBio(await getBio(uid), isOwn);
 }
 
 /**
  * The Logged and This month stats.
- * @param {string} uid The signed-in user's ID.
+ * @param {string} uid The shelf owner's ID.
  */
 async function loadStats(uid) {
   // The first day of this month in the user's time zone, e.g. '2026-11-01'.
@@ -106,38 +108,80 @@ async function loadStats(uid) {
 }
 
 /**
- * Loads everything on the profile and keeps it current.
- * @param {Object} user The signed-in Firebase user.
+ * Runs a loader, logging any error instead of breaking the page.
+ * @param {function(): Promise<*>} load
+ * @param {string} name Shown in the error, e.g. 'loadStats'.
  */
-function start(user) {
-  const uid = user.uid;
-  setText('.profile__joined', joinedText(user));
+function runLoader(load, name) {
+  load().catch((error) => {
+    console.error(`My Shelf: ${name} failed`, error);
+  });
+}
+
+/**
+ * The signed-in user's own profile, kept current after Settings saves or
+ * a log changes.
+ * @param {string} uid The signed-in user's ID.
+ */
+function startOwnShelf(uid) {
+  setText('.profile__joined', joinedText(signedInUser));
 
   // Each part loads on its own, so one failure doesn't blank the others.
-  const parts = [loadCard, loadUsername, loadBio, loadStats];
-  for (const load of parts) {
-    load(uid).catch((error) => {
-      console.error(`My Shelf: ${load.name} failed`, error);
-    });
-  }
+  runLoader(() => loadOwnCard(uid), 'loadOwnCard');
+  runLoader(() => loadBio(uid, true), 'loadBio');
+  runLoader(() => loadStats(uid), 'loadStats');
 
   // Show the new name, avatar and bio after Settings saves them.
   document.addEventListener(PROFILE_CHANGED_EVENT, () => {
-    for (const load of [loadCard, loadBio]) {
-      load(uid).catch((error) => {
-        console.error(`My Shelf: ${load.name} failed`, error);
-      });
-    }
+    runLoader(() => loadOwnCard(uid), 'loadOwnCard');
+    runLoader(() => loadBio(uid, true), 'loadBio');
   });
 
   // Keep the stats current after a log is added, edited or deleted.
   document.addEventListener(SHELF_CHANGED_EVENT, () => {
-    loadStats(uid).catch((error) => {
-      console.error('My Shelf: loadStats failed', error);
-    });
+    runLoader(() => loadStats(uid), 'loadStats');
   });
 }
 
-signedInUserReady.then((user) => {
-  if (user) start(user);
+/**
+ * Someone else's profile: everything they share, or why it's hidden.
+ * @param {{uid: string, card: ?Object, canSee: boolean}} viewed
+ */
+function startOtherShelf({uid, card, canSee}) {
+  if (!card) {
+    setText('.profile__name', 'User not found');
+    setText('.profile__bio', "We couldn't find that user.");
+    document.querySelector('.profile__side').hidden = true;
+    return;
+  }
+
+  showCard(card, card.username);
+  document.title = `MediaShelf | ${card.displayName}'s Shelf`;
+  document
+    .querySelector('.shelf')
+    .setAttribute('aria-label', `${card.displayName}'s shelf`);
+
+  if (!canSee) {
+    const who = card.username ? `@${card.username}` : card.displayName;
+    setText(
+      '.profile__bio',
+      card.visibility === 'friends'
+        ? `Only ${who}'s friends can see this shelf.`
+        : 'This shelf is private.',
+    );
+    document.querySelector('.profile__side').hidden = true;
+    return;
+  }
+
+  runLoader(() => loadBio(uid, false), 'loadBio');
+  runLoader(() => loadStats(uid), 'loadStats');
+}
+
+viewedShelfReady.then((viewed) => {
+  if (!viewed) return;
+  if (viewed.isOwn) {
+    startOwnShelf(viewed.uid);
+  } else {
+    startOtherShelf(viewed);
+  }
 });

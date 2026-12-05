@@ -1,4 +1,5 @@
-// The log details dialog. shelf.js opens it when a card is clicked.
+// The log details dialog. shelf.js opens it when a card is clicked. On
+// someone else's shelf it opens read-only: only Close, no Edit or Delete.
 //
 // It has three steps, each with its own footer buttons:
 //   view     the log's details, read-only (Delete, Close, Edit)
@@ -24,6 +25,7 @@ const fields = modal.querySelector('.edit-modal__fields');
 const dateInput = document.getElementById('edit-date');
 const notesInput = document.getElementById('edit-notes');
 const editButton = modal.querySelector('[data-edit-start]');
+const deleteButton = modal.querySelector('[data-edit-delete]');
 const saveButton = modal.querySelector('button[type="submit"]');
 const confirmDeleteButton = modal.querySelector('[data-edit-confirm-delete]');
 const steps = modal.querySelectorAll('[data-edit-step]');
@@ -80,13 +82,17 @@ function showEntry(entry) {
 /**
  * Opens the dialog in view mode for one log.
  * @param {Object} entry A log from listEntries().
+ * @param {{readOnly: (boolean|undefined)}=} options
+ *     readOnly  true on someone else's shelf: hides Edit and Delete.
  */
-export function openEditModal(entry) {
+export function openEditModal(entry, {readOnly = false} = {}) {
   currentEntry = entry;
   status.clear();
   setBusy(false);
   showEntry(entry);
   setStep('view');
+  editButton.hidden = readOnly;
+  deleteButton.hidden = readOnly;
   modal.showModal();
 }
 
@@ -162,7 +168,7 @@ form.addEventListener('submit', async (e) => {
 // ---------------------------------------------------------------------------
 
 // Delete, step 1: ask first.
-modal.querySelector('[data-edit-delete]').addEventListener('click', () => {
+deleteButton.addEventListener('click', () => {
   status.clear();
   setStep('confirm');
   confirmDeleteButton.focus();
