@@ -1,6 +1,7 @@
 // A button that opens a small panel floating below it, over the page, so
 // nothing moves: the shelf's Sort and Filters menus. The panel closes on a
-// click outside it, on Escape, or when close() is called.
+// click outside it, on Escape, on a [data-popover-close] button inside it,
+// or when close() is called.
 //
 // Markup: <div class="popover"> with a button.popover__toggle and a
 // .popover__panel inside (see main-page.html).
@@ -33,6 +34,14 @@ export function initPopover(popover) {
   }
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
+
+  // A close button inside the panel (the X and Done on the phone Filters
+  // screen).
+  panel.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-popover-close]')) return;
+    setOpen(false);
+    toggle.focus();
+  });
 
   document.addEventListener('click', (e) => {
     if (!panel.hidden && !popover.contains(e.target)) setOpen(false);

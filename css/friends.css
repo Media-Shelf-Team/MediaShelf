@@ -7,9 +7,9 @@
 
 /* ---------- My Shelf: sidebar next to the shelf ---------- */
 /* The profile card already spans every column, so the page only needs a
-   second column. The sidebar comes before the shelf in the HTML, so on
-   small screens it sits above the shelf; on wide screens it moves to the
-   right of it. */
+   second column. On wide screens the sidebar sits right of the shelf; on
+   small screens its cards go above and below the shelf (see the end of
+   this file). */
 #main-page .page {
   grid-template-columns: minmax(0, 1fr) 340px;
 }
@@ -471,6 +471,20 @@
     grid-column: auto;
     grid-row: auto;
   }
+
+  /* My Shelf: Friend requests (it needs an answer) and Favorites stay
+     above the shelf; Shelf breakdown and Friends move below it.
+     display: contents lets each card sit in the page grid on its own, so
+     they can go on either side of the shelf. :not([hidden]) keeps a
+     hidden sidebar hidden. */
+  .sidebar:not([hidden]) {
+    display: contents;
+  }
+
+  .sidebar > .side-card:has(#breakdown-list),
+  #friends-card {
+    order: 1;
+  }
 }
 
 @media (max-width: 640px) {
@@ -481,6 +495,12 @@
 
   .side-card {
     padding: 20px;
+  }
+
+  /* No Friends card on phones: the Friends page is one tap away in the
+     avatar menu. */
+  #friends-card {
+    display: none;
   }
 
   .friends-page {
