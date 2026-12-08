@@ -8,7 +8,8 @@
 //   - the chip counts
 // What the browser does, on the logs loaded so far:
 //   - "Search my shelf" (Firestore can't search text)
-//   - sorting by title or rating (the Sort menu)
+//   - sorting by title or rating (the Sort menu; on phones, Sort is in the
+//     Filters screen instead)
 //   - the rating, status and favorites filters (the Filters menu)
 // Both menus open and close with popover.js.
 //
@@ -24,7 +25,12 @@
 import {countEntries, listEntries} from '../database/entries.js';
 import {CATEGORY_LABELS, SHELF_CHANGED_EVENT} from '../constants.js';
 import {countText, createStatusLine} from './display.js';
-import {buildEmptyState, buildSection, monthTitle} from './shelfCards.js';
+import {
+  buildClearFiltersButton,
+  buildEmptyState,
+  buildSection,
+  monthTitle,
+} from './shelfCards.js';
 import {openEditModal} from './editModal.js';
 import {saveFavorite} from './favorite.js';
 import {initPopover} from './popover.js';
@@ -38,6 +44,7 @@ const chips = shelf.querySelectorAll('.chip[data-category]');
 const searchInput = document.getElementById('shelf-search');
 const sortForm = document.getElementById('shelf-sort-panel');
 const sortLabel = document.getElementById('shelf-sort-label');
+const phoneSortForm = document.getElementById('shelf-sort-phone');
 const filtersForm = document.getElementById('shelf-filters-form');
 const ratingHint = document.getElementById('shelf-rating-hint');
 const favoritesToggle = document.getElementById('shelf-favorites-filter');
@@ -123,6 +130,19 @@ async function loadChipCounts() {
  */
 function sortValue() {
   return sortForm.elements.sort.value;
+}
+
+/**
+ * Sorts the shelf. There are two Sort controls (the toolbar menu, and the
+ * one on the phone Filters screen); both are set, so they always agree.
+ * @param {string} value 'date', 'title' or 'rating'.
+ */
+function setSort(value) {
+  sortForm.elements.sort.value = value;
+  phoneSortForm.elements.sort.value = value;
+  const picked = sortForm.querySelector('input[name="sort"]:checked');
+  sortLabel.textContent = `Sort: ${picked.nextElementSibling.textContent}`;
+  render();
 }
 
 /**
@@ -261,7 +281,9 @@ function emptyState() {
   // Only the owner gets the + Log Media button.
   const withLogButton = state.isOwn;
   if (state.entries.length > 0) {
-    return buildEmptyState('Nothing on this shelf matches that.', false);
+    const empty = buildEmptyState('Nothing on this shelf matches that.', false);
+    if (activeFilterCount() > 0) empty.append(buildClearFiltersButton());
+    return empty;
   }
   if (state.category) {
     const label = CATEGORY_LABELS[state.category].toLowerCase();
@@ -433,12 +455,11 @@ function start(viewed) {
   });
   searchInput.addEventListener('input', render);
   const sortMenu = initPopover(document.getElementById('shelf-sort-menu'));
-  sortForm.addEventListener('change', () => {
-    const picked = sortForm.querySelector('input[name="sort"]:checked');
-    sortLabel.textContent = `Sort: ${picked.nextElementSibling.textContent}`;
+  sortForm.addEventListener('change', (e) => {
     sortMenu.close();
-    render();
+    setSort(e.target.value);
   });
+  phoneSortForm.addEventListener('change', (e) => setSort(e.target.value));
   // Picking a star or a status redraws. Clearing a star (clicking it
   // again) doesn't fire change, so star clicks redraw too.
   makeStarsClearable(filtersForm);
@@ -457,9 +478,14 @@ function start(viewed) {
   initPopover(document.getElementById('shelf-filters'));
   loadMoreButton.addEventListener('click', () => loadEntries(false));
 
-  // The heart saves a favorite; anywhere else on a card (its title
-  // button covers the card) opens the log details.
+  // Clear filters next to the filter pills, or in the "nothing matches"
+  // message. The heart saves a favorite; anywhere else on a card (its
+  // title button covers the card) opens the log details.
   monthsEl.addEventListener('click', (e) => {
+    if (e.target.closest('.shelf-clear-filters')) {
+      clearFilters();
+      return;
+    }
     // Only the heart button; the heart badge on someone else's shelf
     // isn't clickable.
     const heart = e.target.closest('button.media-item__favorite');

@@ -165,6 +165,18 @@ function buildFavoriteBadge() {
 }
 
 /**
+ * The "Clear filters" button shown next to the filter pills on the first
+ * heading, and in the "nothing matches" message. shelf.js clears the
+ * filters when any .shelf-clear-filters is clicked.
+ * @return {HTMLButtonElement}
+ */
+export function buildClearFiltersButton() {
+  const button = make('button', 'shelf-clear-filters', 'Clear filters');
+  button.type = 'button';
+  return button;
+}
+
+/**
  * A section of cards with a heading, e.g. "October 2026  8 logged".
  * @param {string} id A unique id for the heading.
  * @param {string} title The heading text.
@@ -175,7 +187,7 @@ function buildFavoriteBadge() {
  *     rating     a rating filter in use, as its label ('4 stars'),
  *     status     a status filter in use ('completed', ...) and
  *     favorites  whether the Favorites filter is on: shown as pills at
- *                the right end of the heading.
+ *                the right end of the heading, with Clear filters.
  * @return {HTMLElement}
  */
 export function buildSection(
@@ -202,7 +214,10 @@ export function buildSection(
       make('span', 'month__filter month__filter--favorite', 'Favorites'),
     );
   }
-  if (pills.childElementCount > 0) heading.append(pills);
+  if (pills.childElementCount > 0) {
+    pills.append(buildClearFiltersButton());
+    heading.append(pills);
+  }
 
   const list = make('ul', 'media-grid');
   list.append(...entries.map((entry) => buildCard(entry, card)));

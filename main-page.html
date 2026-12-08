@@ -45,7 +45,13 @@
       <div class="site-header__inner container">
         <a class="logo" href="index.html">Media Shelf</a>
 
-        <button type="button" class="btn btn--primary" data-open-log>
+        <!-- On phones this floats in the bottom-right corner
+             (css/theme.css). -->
+        <button
+          type="button"
+          class="btn btn--primary site-header__log"
+          data-open-log
+        >
           + Log<span class="btn__extra">&nbsp;Media</span>
         </button>
 
@@ -202,7 +208,9 @@
         </div>
       </section>
 
-      <!-- SIDEBAR: right of the shelf; above it on small screens.
+      <!-- SIDEBAR: right of the shelf. On small screens Friend requests
+           and Favorites go above the shelf and the rest below it
+           (css/friends.css).
            Friend requests and Friends: js/frontend/friendsSidebar.js.
            Favorites and Shelf breakdown: js/frontend/shelfSidebar.js. -->
       <aside class="sidebar" aria-label="Friends and shelf summary">
@@ -387,117 +395,205 @@
               id="shelf-filters-panel"
               hidden
             >
-              <!-- On/off: only favorited logs. -->
-              <button
-                type="button"
-                id="shelf-favorites-filter"
-                class="control control--toggle"
-                aria-pressed="false"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 20.5s-7.6-4.6-9.4-9.3C1.3 7.9 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.8 3.4 4.5 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"
-                  />
-                </svg>
-                Favorites
-              </button>
-              <!-- Same pickers as a log (css/modal.css). Picking 4 stars
+              <!-- Phones only (.filters__phone-only): the panel fills the
+                   screen, with a title and X up here, Sort and View at the
+                   top of the list, and Clear / Done at the bottom. Any
+                   [data-popover-close] closes it (popover.js). -->
+              <div class="filters__head filters__phone-only">
+                <h2 class="filters__title">Filters</h2>
+                <button
+                  type="button"
+                  class="filters__close"
+                  aria-label="Close filters"
+                  data-popover-close
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="filters__body">
+                <!-- A second Sort for phones; shelf.js keeps it in step
+                     with the toolbar's Sort menu. -->
+                <form
+                  class="filters__section filters__phone-only"
+                  id="shelf-sort-phone"
+                >
+                  <fieldset class="filters__group">
+                    <legend class="log-label">Sort by</legend>
+                    <div class="filters__choices">
+                      <label class="log-pill">
+                        <input type="radio" name="sort" value="date" checked />
+                        <span>Date logged</span>
+                      </label>
+                      <label class="log-pill">
+                        <input type="radio" name="sort" value="title" />
+                        <span>Title</span>
+                      </label>
+                      <label class="log-pill">
+                        <input type="radio" name="sort" value="rating" />
+                        <span>Rating</span>
+                      </label>
+                    </div>
+                  </fieldset>
+                </form>
+
+                <!-- A second view toggle for phones; shelf.js wires up
+                     every .view-toggle on the shelf. -->
+                <fieldset
+                  class="filters__group filters__section filters__phone-only"
+                >
+                  <legend class="log-label">View</legend>
+                  <div class="view-toggle view-toggle--wide">
+                    <button type="button" data-view="grid" aria-pressed="true">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="4" width="6" height="6" />
+                        <rect x="14" y="4" width="6" height="6" />
+                        <rect x="4" y="14" width="6" height="6" />
+                        <rect x="14" y="14" width="6" height="6" />
+                      </svg>
+                      Grid
+                    </button>
+                    <button type="button" data-view="list" aria-pressed="false">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <line x1="4" y1="6" x2="20" y2="6" />
+                        <line x1="4" y1="12" x2="20" y2="12" />
+                        <line x1="4" y1="18" x2="20" y2="18" />
+                      </svg>
+                      List
+                    </button>
+                  </div>
+                </fieldset>
+
+                <!-- On/off: only favorited logs. -->
+                <button
+                  type="button"
+                  id="shelf-favorites-filter"
+                  class="control control--toggle"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 20.5s-7.6-4.6-9.4-9.3C1.3 7.9 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.5 0 5.8 3.4 4.5 6.7-1.8 4.7-9.4 9.3-9.4 9.3z"
+                    />
+                  </svg>
+                  Favorites
+                </button>
+                <!-- Same pickers as a log (css/modal.css). Picking 4 stars
                    shows only 4-star logs; clicking the picked star again clears
                    it (stars.js). Status values match LOG_STATUS in
                    js/constants.js. -->
-              <form class="filters__form" id="shelf-filters-form">
-                <fieldset class="filters__group">
-                  <legend class="log-label">
-                    Rating
-                    <span class="filters__hint" id="shelf-rating-hint"
-                      >Any</span
-                    >
-                  </legend>
-                  <div class="log-stars">
-                    <input
-                      type="radio"
-                      name="rating"
-                      id="filter-star-1"
-                      value="1"
-                    />
-                    <label for="filter-star-1"
-                      ><span aria-hidden="true">&#9733;</span
-                      ><span class="log-sr">1 star</span></label
-                    >
-                    <input
-                      type="radio"
-                      name="rating"
-                      id="filter-star-2"
-                      value="2"
-                    />
-                    <label for="filter-star-2"
-                      ><span aria-hidden="true">&#9733;</span
-                      ><span class="log-sr">2 stars</span></label
-                    >
-                    <input
-                      type="radio"
-                      name="rating"
-                      id="filter-star-3"
-                      value="3"
-                    />
-                    <label for="filter-star-3"
-                      ><span aria-hidden="true">&#9733;</span
-                      ><span class="log-sr">3 stars</span></label
-                    >
-                    <input
-                      type="radio"
-                      name="rating"
-                      id="filter-star-4"
-                      value="4"
-                    />
-                    <label for="filter-star-4"
-                      ><span aria-hidden="true">&#9733;</span
-                      ><span class="log-sr">4 stars</span></label
-                    >
-                    <input
-                      type="radio"
-                      name="rating"
-                      id="filter-star-5"
-                      value="5"
-                    />
-                    <label for="filter-star-5"
-                      ><span aria-hidden="true">&#9733;</span
-                      ><span class="log-sr">5 stars</span></label
-                    >
-                  </div>
-                </fieldset>
-                <fieldset class="filters__group">
-                  <legend class="log-label">Status</legend>
-                  <!-- Pick one (click it again to unpick); none picked means
+                <form class="filters__form" id="shelf-filters-form">
+                  <fieldset class="filters__group">
+                    <legend class="log-label">
+                      Rating
+                      <span class="filters__hint" id="shelf-rating-hint"
+                        >Any</span
+                      >
+                    </legend>
+                    <div class="log-stars">
+                      <input
+                        type="radio"
+                        name="rating"
+                        id="filter-star-1"
+                        value="1"
+                      />
+                      <label for="filter-star-1"
+                        ><span aria-hidden="true">&#9733;</span
+                        ><span class="log-sr">1 star</span></label
+                      >
+                      <input
+                        type="radio"
+                        name="rating"
+                        id="filter-star-2"
+                        value="2"
+                      />
+                      <label for="filter-star-2"
+                        ><span aria-hidden="true">&#9733;</span
+                        ><span class="log-sr">2 stars</span></label
+                      >
+                      <input
+                        type="radio"
+                        name="rating"
+                        id="filter-star-3"
+                        value="3"
+                      />
+                      <label for="filter-star-3"
+                        ><span aria-hidden="true">&#9733;</span
+                        ><span class="log-sr">3 stars</span></label
+                      >
+                      <input
+                        type="radio"
+                        name="rating"
+                        id="filter-star-4"
+                        value="4"
+                      />
+                      <label for="filter-star-4"
+                        ><span aria-hidden="true">&#9733;</span
+                        ><span class="log-sr">4 stars</span></label
+                      >
+                      <input
+                        type="radio"
+                        name="rating"
+                        id="filter-star-5"
+                        value="5"
+                      />
+                      <label for="filter-star-5"
+                        ><span aria-hidden="true">&#9733;</span
+                        ><span class="log-sr">5 stars</span></label
+                      >
+                    </div>
+                  </fieldset>
+                  <fieldset class="filters__group">
+                    <legend class="log-label">Status</legend>
+                    <!-- Pick one (click it again to unpick); none picked means
                        any status. Checkboxes so a pick can be undone;
                        shelf.js unchecks the others. -->
-                  <div class="filters__statuses">
-                    <label class="log-pill">
-                      <input type="checkbox" name="status" value="completed" />
-                      <span>Completed</span>
-                    </label>
-                    <label class="log-pill">
-                      <input
-                        type="checkbox"
-                        name="status"
-                        value="in_progress"
-                      />
-                      <span>In progress</span>
-                    </label>
-                    <label class="log-pill">
-                      <input type="checkbox" name="status" value="planned" />
-                      <span>Planned</span>
-                    </label>
-                  </div>
-                </fieldset>
-              </form>
-              <button
-                type="button"
-                class="filters__clear"
-                id="shelf-filters-clear"
-              >
-                Clear filters
-              </button>
+                    <div class="filters__statuses">
+                      <label class="log-pill">
+                        <input
+                          type="checkbox"
+                          name="status"
+                          value="completed"
+                        />
+                        <span>Completed</span>
+                      </label>
+                      <label class="log-pill">
+                        <input
+                          type="checkbox"
+                          name="status"
+                          value="in_progress"
+                        />
+                        <span>In progress</span>
+                      </label>
+                      <label class="log-pill">
+                        <input type="checkbox" name="status" value="planned" />
+                        <span>Planned</span>
+                      </label>
+                    </div>
+                  </fieldset>
+                </form>
+              </div>
+
+              <!-- On wide screens Clear sits next to the filter pills on
+                   the shelf's first heading instead (shelfCards.js). -->
+              <div class="filters__foot filters__phone-only">
+                <button
+                  type="button"
+                  class="filters__clear"
+                  id="shelf-filters-clear"
+                >
+                  Clear filters
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--primary filters__done"
+                  data-popover-close
+                >
+                  Done
+                </button>
+              </div>
             </div>
           </div>
           <div class="view-toggle">
@@ -1495,6 +1591,7 @@
     <script type="module" src="js/frontend/custAndSettingsModal.js"></script>
     <script type="module" src="js/auth/signedInPage.js"></script>
     <script type="module" src="js/frontend/headerProfile.js"></script>
+    <script type="module" src="js/frontend/headerScroll.js"></script>
     <script type="module" src="js/frontend/shelfData.js"></script>
     <script type="module" src="js/frontend/friendsSidebar.js"></script>
     <script type="module" src="js/frontend/shelfSidebar.js"></script>
